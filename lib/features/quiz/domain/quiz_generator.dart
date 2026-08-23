@@ -3,6 +3,7 @@ import 'dart:math';
 import '../../compounds/data/compounds_repository.dart';
 import '../../elements/data/elements_repository.dart';
 import '../domain/question.dart';
+import 'distractor_generator.dart';
 
 enum QuizMode {
   mixed,
@@ -16,11 +17,11 @@ extension QuizModeLabel on QuizMode {
   String get title {
     switch (this) {
       case QuizMode.mixed:
-        return 'Quiz rapido';
+        return 'Quiz rápido';
       case QuizMode.elementsBasics:
-        return 'Elementos basicos';
+        return 'Elementos básicos';
       case QuizMode.elementCategories:
-        return 'Categorias';
+        return 'Categorías';
       case QuizMode.compounds:
         return 'Compuestos';
       case QuizMode.reviewDue:
@@ -33,11 +34,11 @@ extension QuizModeLabel on QuizMode {
       case QuizMode.mixed:
         return 'Mezcla elementos y compuestos para practicar de forma variada.';
       case QuizMode.elementsBasics:
-        return 'Practica nombres, simbolos y numeros atomicos.';
+        return 'Practica nombres, símbolos y números atómicos.';
       case QuizMode.elementCategories:
-        return 'Refuerza familias y categorias de la tabla periodica.';
+        return 'Refuerza familias y categorías de la tabla periódica.';
       case QuizMode.compounds:
-        return 'Relaciona nombres, formulas, tipos y seguridad.';
+        return 'Relaciona nombres, fórmulas, tipos y seguridad.';
       case QuizMode.reviewDue:
         return 'Vuelve sobre lo que toca repasar hoy.';
     }
@@ -58,8 +59,9 @@ class QuizGenerator {
     QuizMode mode = QuizMode.mixed,
     Set<String> allowedMasteryKeys = const {},
     int total = 10,
+    Random? random,
   }) {
-    final rnd = Random();
+    final rnd = random ?? Random();
     final questions = <Question>[];
 
     switch (mode) {
@@ -129,7 +131,9 @@ class QuizGenerator {
       questions.add(_formulaToCompound(compound, compounds, rnd));
       questions.add(_compoundToFormula(compound, compounds, rnd));
       questions.add(_compoundCategory(compound, compounds, rnd));
-      questions.add(_compoundSafety(compound, compounds, rnd));
+      if (compound.safety.trim().isNotEmpty) {
+        questions.add(_compoundSafety(compound, compounds, rnd));
+      }
       if (compound.uses.isNotEmpty) {
         questions.add(_compoundUse(compound, compounds, rnd));
       }
@@ -146,21 +150,23 @@ class QuizGenerator {
     Random rnd,
   ) {
     final correct = el.name;
-    final wrongs =
-        _pickDistinctElements(all, rnd, count: 3, excludeIds: {el.id})
-            .map((e) => e.name)
-            .toList();
+    final wrongs = DistractorGenerator.pickSimilarNameElements(
+      el,
+      all,
+      rnd,
+      count: 3,
+    ).map((element) => element.name).toList();
     final options = [...wrongs, correct]..shuffle(rnd);
 
     return Question(
       itemId: el.id,
       itemType: 'element',
       questionType: 'symbol_to_name',
-      prompt: 'Cual es el nombre del elemento ${el.symbol}?',
+      prompt: '¿Cuál es el nombre del elemento ${el.symbol}?',
       options: options,
       correctIndex: options.indexOf(correct),
       explanation:
-          '${el.symbol} es el simbolo quimico de ${el.name}. Numero atomico: ${el.atomicNumber}.',
+          '${el.symbol} es el símbolo químico de ${el.name}. Número atómico: ${el.atomicNumber}.',
     );
   }
 
@@ -170,43 +176,45 @@ class QuizGenerator {
     Random rnd,
   ) {
     final correct = el.symbol;
-    final wrongs =
-        _pickDistinctElements(all, rnd, count: 3, excludeIds: {el.id})
-            .map((e) => e.symbol)
-            .toList();
+    final wrongs = DistractorGenerator.pickSimilarSymbolElements(
+      el,
+      all,
+      rnd,
+      count: 3,
+    ).map((element) => element.symbol).toList();
     final options = [...wrongs, correct]..shuffle(rnd);
 
     return Question(
       itemId: el.id,
       itemType: 'element',
       questionType: 'name_to_symbol',
-      prompt: 'Cual es el simbolo de ${el.name}?',
+      prompt: '¿Cuál es el símbolo de ${el.name}?',
       options: options,
       correctIndex: options.indexOf(correct),
       explanation:
-          'El simbolo de ${el.name} es ${el.symbol}. Los simbolos suelen venir del nombre latino o internacional.',
+          'El símbolo de ${el.name} es ${el.symbol}. Los símbolos suelen venir del nombre latino o internacional.',
     );
   }
 
   static Question _atomicNumber(ElementItem el, Random rnd) {
     final correct = el.atomicNumber.toString();
-    final set = <String>{correct};
-    while (set.length < 4) {
-      final delta = rnd.nextInt(10) - 5;
-      final n = (el.atomicNumber + delta).clamp(1, 118);
-      set.add(n.toString());
-    }
 
-    final options = set.toList()..shuffle(rnd);
+    final wrongs = DistractorGenerator.pickNearbyAtomicNumbers(
+      el.atomicNumber,
+      rnd,
+      count: 3,
+    ).map((number) => number.toString()).toList();
+
+    final options = [...wrongs, correct]..shuffle(rnd);
     return Question(
       itemId: el.id,
       itemType: 'element',
       questionType: 'atomic_number',
-      prompt: 'Cual es el numero atomico de ${el.symbol}?',
+      prompt: '¿Cuál es el número atómico de ${el.symbol}?',
       options: options,
       correctIndex: options.indexOf(correct),
       explanation:
-          'El numero atomico de ${el.name} es ${el.atomicNumber}; indica cuantos protones tiene su nucleo.',
+          'El número atómico de ${el.name} es ${el.atomicNumber}; indica cuántos protones tiene su núcleo.',
     );
   }
 
@@ -217,11 +225,11 @@ class QuizGenerator {
   ) {
     final correct = el.category;
     final categories = all
-        .map((e) => e.category)
-        .where((c) => c.trim().isNotEmpty)
-        .toSet()
-        .toList();
-    final fallback = <String>{
+        .map((element) => element.category)
+        .where((category) => category.trim().isNotEmpty)
+        .toSet();
+
+    const fallback = {
       'No metal',
       'Halógeno',
       'Gas noble',
@@ -230,22 +238,28 @@ class QuizGenerator {
       'Metal alcalinotérreo',
       'Metal de transición',
       'Metal postransición',
+      'Lantánido',
+      'Actínido',
     };
-    final pool = {...categories, ...fallback}
-        .where((c) => c != correct)
-        .toList()
-      ..shuffle(rnd);
-    final options = ([...pool.take(3), correct]..shuffle(rnd));
+
+    final wrongs = DistractorGenerator.pickRelatedCategories(
+      correct,
+      {...categories, ...fallback},
+      rnd,
+      count: 3,
+    );
+
+    final options = [...wrongs, correct]..shuffle(rnd);
 
     return Question(
       itemId: el.id,
       itemType: 'element',
       questionType: 'category',
-      prompt: 'A que categoria pertenece ${el.name}?',
+      prompt: '¿A qué categoría pertenece ${el.name}?',
       options: options,
       correctIndex: options.indexOf(correct),
       explanation:
-          '${el.name} pertenece a "$correct". Ubicar la categoria ayuda a predecir comportamiento y reactividad.',
+          '${el.name} pertenece a "$correct". Ubicar la categoría ayuda a predecir comportamiento y reactividad.',
     );
   }
 
@@ -255,19 +269,19 @@ class QuizGenerator {
     Random rnd,
   ) {
     final correct = compound.name;
-    final wrongs = _pickDistinctCompounds(
+    final wrongs = DistractorGenerator.pickRelatedCompounds(
+      compound,
       all,
       rnd,
       count: 3,
-      excludeIds: {compound.id},
-    ).map((e) => e.name).toList();
+    ).map((item) => item.name).toList();
     final options = [...wrongs, correct]..shuffle(rnd);
 
     return Question(
       itemId: compound.id,
       itemType: 'compound',
       questionType: 'formula_to_name',
-      prompt: 'Que compuesto tiene la formula ${compound.formula}?',
+      prompt: '¿Qué compuesto tiene la fórmula ${compound.formula}?',
       options: options,
       correctIndex: options.indexOf(correct),
       explanation:
@@ -281,23 +295,23 @@ class QuizGenerator {
     Random rnd,
   ) {
     final correct = compound.formula;
-    final wrongs = _pickDistinctCompounds(
+    final wrongs = DistractorGenerator.pickRelatedCompounds(
+      compound,
       all,
       rnd,
       count: 3,
-      excludeIds: {compound.id},
-    ).map((e) => e.formula).toList();
+    ).map((item) => item.formula).toList();
     final options = [...wrongs, correct]..shuffle(rnd);
 
     return Question(
       itemId: compound.id,
       itemType: 'compound',
       questionType: 'name_to_formula',
-      prompt: 'Cual es la formula de ${compound.name}?',
+      prompt: '¿Cuál es la fórmula de ${compound.name}?',
       options: options,
       correctIndex: options.indexOf(correct),
       explanation:
-          'La formula de ${compound.name} es ${compound.formula}. Su masa molar es ${compound.formattedMolarMass}.',
+          'La fórmula de ${compound.name} es ${compound.formula}. Su masa molar es ${compound.formattedMolarMass}.',
     );
   }
 
@@ -325,7 +339,7 @@ class QuizGenerator {
       itemId: compound.id,
       itemType: 'compound',
       questionType: 'compound_category',
-      prompt: 'Que tipo de compuesto es ${compound.name}?',
+      prompt: '¿Qué tipo de compuesto es ${compound.name}?',
       options: options,
       correctIndex: options.indexOf(correct),
       explanation:
@@ -338,24 +352,24 @@ class QuizGenerator {
     List<CompoundItem> all,
     Random rnd,
   ) {
-    final correct = compound.safety;
-    final wrongs = _pickDistinctCompounds(
-      all.where((e) => e.safety.trim().isNotEmpty).toList(),
-      rnd,
+    final correct = compound.safety.trim();
+
+    final wrongs = DistractorGenerator.pickDistinctTextValues(
+      correct: correct,
+      values: all.map((item) => item.safety),
+      random: rnd,
       count: 3,
-      excludeIds: {compound.id},
-    ).map((e) => e.safety).toList();
+    );
     final options = [...wrongs, correct]..shuffle(rnd);
 
     return Question(
       itemId: compound.id,
       itemType: 'compound',
       questionType: 'safety',
-      prompt: 'Que cuidado se asocia mejor con ${compound.name}?',
+      prompt: '¿Qué precaución se asocia mejor con ${compound.name}?',
       options: options,
       correctIndex: options.indexOf(correct),
-      explanation:
-          'Seguridad para ${compound.name}: ${compound.safety.isEmpty ? 'revisar ficha de seguridad antes de manipularlo.' : compound.safety}',
+      explanation: 'Seguridad para ${compound.name}: $correct',
     );
   }
 
@@ -364,15 +378,18 @@ class QuizGenerator {
     List<ElementItem> all,
     Random rnd,
   ) {
-    final correct = element.uses[rnd.nextInt(element.uses.length)];
-    final pool = all
-        .where((item) => item.id != element.id)
-        .expand((item) => item.uses)
-        .where((use) => use != correct)
-        .toSet()
-        .toList()
-      ..shuffle(rnd);
-    final options = ([...pool.take(3), correct]..shuffle(rnd));
+    final correct = element.uses[rnd.nextInt(element.uses.length)].trim();
+
+    final wrongs = DistractorGenerator.pickDistinctTextValues(
+      correct: correct,
+      values: all
+          .where((item) => item.id != element.id)
+          .expand((item) => item.uses),
+      random: rnd,
+      count: 3,
+    );
+
+    final options = [...wrongs, correct]..shuffle(rnd);
     return Question(
       itemId: element.id,
       itemType: 'element',
@@ -389,15 +406,18 @@ class QuizGenerator {
     List<CompoundItem> all,
     Random rnd,
   ) {
-    final correct = compound.uses[rnd.nextInt(compound.uses.length)];
-    final pool = all
-        .where((item) => item.id != compound.id)
-        .expand((item) => item.uses)
-        .where((use) => use != correct)
-        .toSet()
-        .toList()
-      ..shuffle(rnd);
-    final options = ([...pool.take(3), correct]..shuffle(rnd));
+    final correct = compound.uses[rnd.nextInt(compound.uses.length)].trim();
+
+    final wrongs = DistractorGenerator.pickDistinctTextValues(
+      correct: correct,
+      values: all
+          .where((item) => item.id != compound.id)
+          .expand((item) => item.uses),
+      random: rnd,
+      count: 3,
+    );
+
+    final options = [...wrongs, correct]..shuffle(rnd);
     return Question(
       itemId: compound.id,
       itemType: 'compound',
@@ -415,16 +435,22 @@ class QuizGenerator {
     List<CompoundItem> all,
     Random rnd,
   ) {
-    final correct = compound.state;
-    final pool = {
-      ...all.map((item) => item.state),
-      'Sólido',
-      'Líquido',
-      'Gas',
-      'Plasma',
-    }.where((state) => state.isNotEmpty && state != correct).toList()
-      ..shuffle(rnd);
-    final options = ([...pool.take(3), correct]..shuffle(rnd));
+    final correct = compound.state.trim();
+
+    final wrongs = DistractorGenerator.pickDistinctTextValues(
+      correct: correct,
+      values: [
+        ...all.map((item) => item.state),
+        'Sólido',
+        'Líquido',
+        'Gas',
+        'Plasma',
+      ],
+      random: rnd,
+      count: 3,
+    );
+
+    final options = [...wrongs, correct]..shuffle(rnd);
     return Question(
       itemId: compound.id,
       itemType: 'compound',
@@ -443,14 +469,15 @@ class QuizGenerator {
     Random rnd,
   ) {
     final correct = compound.formattedMolarMass;
-    final pool = all
-        .where((item) => item.id != compound.id)
-        .map((item) => item.formattedMolarMass)
-        .where((mass) => mass != correct)
-        .toSet()
-        .toList()
-      ..shuffle(rnd);
-    final options = ([...pool.take(3), correct]..shuffle(rnd));
+
+    final wrongs = DistractorGenerator.pickDistinctTextValues(
+      correct: correct,
+      values: all.map((item) => item.formattedMolarMass),
+      random: rnd,
+      count: 3,
+    );
+
+    final options = [...wrongs, correct]..shuffle(rnd);
     return Question(
       itemId: compound.id,
       itemType: 'compound',
@@ -460,27 +487,5 @@ class QuizGenerator {
       correctIndex: options.indexOf(correct),
       explanation: 'La masa molar de ${compound.name} es $correct.',
     );
-  }
-
-  static List<ElementItem> _pickDistinctElements(
-    List<ElementItem> all,
-    Random rnd, {
-    required int count,
-    required Set<String> excludeIds,
-  }) {
-    final list = all.where((e) => !excludeIds.contains(e.id)).toList()
-      ..shuffle(rnd);
-    return list.take(count).toList();
-  }
-
-  static List<CompoundItem> _pickDistinctCompounds(
-    List<CompoundItem> all,
-    Random rnd, {
-    required int count,
-    required Set<String> excludeIds,
-  }) {
-    final list = all.where((e) => !excludeIds.contains(e.id)).toList()
-      ..shuffle(rnd);
-    return list.take(count).toList();
   }
 }

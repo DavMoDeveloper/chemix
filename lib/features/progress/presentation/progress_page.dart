@@ -187,7 +187,7 @@ class _ReviewTodayCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    hasDue ? 'Repaso de hoy' : 'Vas al dia',
+                    hasDue ? 'Repaso de hoy' : 'Vas al día',
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 4),

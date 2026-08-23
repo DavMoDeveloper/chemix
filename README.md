@@ -1,6 +1,6 @@
 # Chemix
 
-App Flutter para aprender quimica mediante la tabla periodica y quizzes.
+App Flutter para aprender química mediante la tabla periódica y quizzes.
 
 ## Firebase Android
 
@@ -18,5 +18,5 @@ firebase deploy --only firestore:rules
 ```
 
 El progreso y los errores se conservan primero en el dispositivo. Si Firebase
-no esta disponible, la app sigue funcionando offline y reintenta sincronizar
+no está disponible, la app sigue funcionando offline y reintenta sincronizar
 en usos posteriores.

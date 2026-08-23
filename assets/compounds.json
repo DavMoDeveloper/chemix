@@ -7,11 +7,11 @@
         "state":  "Líquido",
         "summary":  "El agua es una molécula formada por dos átomos de hidrógeno y uno de oxígeno. Es esencial para los seres vivos y participa en una enorme cantidad de reacciones químicas.",
         "uses":  [
-                     "Hidratacion",
+                     "Hidratación",
                      "limpieza",
                      "agricultura",
                      "industria",
-                     "transporte de sustancias y regulacion de temperatura"
+                     "transporte de sustancias y regulación de temperatura"
                  ],
         "safety":  "Generalmente segura, pero puede contaminarse con microorganismos o sustancias tóxicas.",
         "molarMass":  18.015,
@@ -23,7 +23,7 @@
         "formula":  "CO2",
         "category":  "Óxido",
         "state":  "Gas",
-        "summary":  "El dióxido de carbono esta formado por un átomo de carbono y dos de oxígeno. Se produce en la respiracion, la combustión y varios procesos industriales.",
+        "summary":  "El dióxido de carbono está formado por un átomo de carbono y dos de oxígeno. Se produce en la respiración, la combustión y varios procesos industriales.",
         "uses":  [
                      "Bebidas carbonatadas",
                      "extintores",
@@ -39,11 +39,11 @@
         "formula":  "NaCl",
         "category":  "Sal",
         "state":  "Sólido",
-        "summary":  "El cloruro de sodio es una sal ionica formada por sodio y cloro. Es conocido comunmente como sal de mesa.",
+        "summary":  "El cloruro de sodio es una sal iónica formada por sodio y cloro. Es conocido comúnmente como sal de mesa.",
         "uses":  [
                      "Condimento",
                      "conservación de alimentos",
-                     "deshielo de carreteras y producción de cloro e hidroxido de sodio"
+                     "deshielo de carreteras y producción de cloro e hidróxido de sodio"
                  ],
         "safety":  "El consumo excesivo puede contribuir a problemas de presión arterial.",
         "molarMass":  58.44,
@@ -55,7 +55,7 @@
         "formula":  "CH4",
         "category":  "Hidrocarburo",
         "state":  "Gas",
-        "summary":  "El metano es el hidrocarburo mas simple. Es el componente principal del gas natural y una fuente importante de energía.",
+        "summary":  "El metano es el hidrocarburo más simple. Es el componente principal del gas natural y una fuente importante de energía.",
         "uses":  [
                      "Combustible domestico e industrial",
                      "generación eléctrica y materia prima química"
@@ -70,7 +70,7 @@
         "formula":  "NH3",
         "category":  "Base",
         "state":  "Gas",
-        "summary":  "El amoníaco contiene nitrogeno e hidrógeno. Es una base débil con olor intenso y alta importancia industrial.",
+        "summary":  "El amoníaco contiene nitrógeno e hidrógeno. Es una base débil con olor intenso y alta importancia industrial.",
         "uses":  [
                      "Fertilizantes",
                      "productos de limpieza",
@@ -92,17 +92,17 @@
                      "soluciones médicas",
                      "fermentación y estudios de metabolismo"
                  ],
-        "safety":  "Es segura en cantidades normales; el exceso en sangre requiere control medico.",
+        "safety":  "Es segura en cantidades normales; el exceso en sangre requiere control médico.",
         "molarMass":  180.16,
         "molarMassUnit":  "g/mol"
     },
     {
         "id":  "sulfuric-acid",
-        "name":  "Ácido sulfurico",
+        "name":  "Ácido sulfúrico",
         "formula":  "H2SO4",
         "category":  "Ácido",
         "state":  "Líquido",
-        "summary":  "El ácido sulfurico es un ácido fuerte y muy corrosivo. Es uno de los productos quimicos mas fabricados en el mundo.",
+        "summary":  "El ácido sulfúrico es un ácido fuerte y muy corrosivo. Es uno de los productos químicos más fabricados en el mundo.",
         "uses":  [
                      "Baterias de automóvil",
                      "fertilizantes",
@@ -118,7 +118,7 @@
         "formula":  "C2H5OH",
         "category":  "Alcohol",
         "state":  "Líquido",
-        "summary":  "El etanol es un alcohol de dos carbonos. Aparece en bebidas alcohólicas y tambien se usa como solvente y combustible.",
+        "summary":  "El etanol es un alcohol de dos carbonos. Aparece en bebidas alcohólicas y también se usa como solvente y combustible.",
         "uses":  [
                      "Desinfectantes",
                      "solventes",

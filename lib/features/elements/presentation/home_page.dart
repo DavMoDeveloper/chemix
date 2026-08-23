@@ -8,6 +8,9 @@ import '../../elements/bloc/elements_event.dart';
 import '../../elements/bloc/elements_state.dart';
 import '../../elements/data/elements_repository.dart';
 import '../../progress/presentation/progress_page.dart';
+import '../../premium/bloc/premium_bloc.dart';
+import '../../premium/bloc/premium_state.dart';
+import '../../../core/ads/subtle_banner_ad.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -43,35 +46,48 @@ class _HomePageState extends State<HomePage> {
         ],
       ),
       body: pages[index],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: index,
-        onDestinationSelected: (i) {
-          if (i == 3) {
-            context.go('/learn');
-          } else {
-            setState(() => index = i);
-          }
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.format_list_bulleted_outlined),
-            selectedIcon: Icon(Icons.format_list_bulleted),
-            label: 'Elementos',
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          BlocBuilder<PremiumBloc, PremiumState>(
+            buildWhen: (previous, current) =>
+                (previous is PremiumActive) != (current is PremiumActive) ||
+                (previous is PremiumFree) != (current is PremiumFree),
+            builder: (context, state) => state is PremiumFree
+                ? const SubtleBannerAd()
+                : const SizedBox.shrink(),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.science_outlined),
-            selectedIcon: Icon(Icons.science),
-            label: 'Compuestos',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.show_chart_outlined),
-            selectedIcon: Icon(Icons.show_chart),
-            label: 'Progreso',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.quiz_outlined),
-            selectedIcon: Icon(Icons.quiz),
-            label: 'Quiz',
+          NavigationBar(
+            selectedIndex: index,
+            onDestinationSelected: (i) {
+              if (i == 3) {
+                context.go('/learn');
+              } else {
+                setState(() => index = i);
+              }
+            },
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.format_list_bulleted_outlined),
+                selectedIcon: Icon(Icons.format_list_bulleted),
+                label: 'Elementos',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.science_outlined),
+                selectedIcon: Icon(Icons.science),
+                label: 'Compuestos',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.show_chart_outlined),
+                selectedIcon: Icon(Icons.show_chart),
+                label: 'Progreso',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.quiz_outlined),
+                selectedIcon: Icon(Icons.quiz),
+                label: 'Quiz',
+              ),
+            ],
           ),
         ],
       ),

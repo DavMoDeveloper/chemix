@@ -1,5 +1,8 @@
+import 'dart:math';
+
 import 'package:chemix/features/compounds/data/compounds_repository.dart';
 import 'package:chemix/features/elements/data/elements_repository.dart';
+import 'package:chemix/features/quiz/domain/distractor_generator.dart';
 import 'package:chemix/features/quiz/domain/quiz_generator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -72,11 +75,389 @@ void main() {
       ),
     );
 
-    test('genera el numero correcto de preguntas', () {
+    test('elimina distractores de texto vacíos o duplicados', () {
+      final distractors = DistractorGenerator.pickDistinctTextValues(
+        correct: 'Inflamable',
+        values: const [
+          'Inflamable',
+          ' inflamable ',
+          'Corrosivo',
+          'Tóxico',
+          'Oxidante',
+          '',
+          '   ',
+          'CORROSIVO',
+        ],
+        random: Random(42),
+        count: 3,
+      );
+
+      expect(distractors, hasLength(3));
+      expect(
+        distractors.map((value) => value.toLowerCase()).toSet(),
+        hasLength(3),
+      );
+      expect(
+        distractors.map((value) => value.toLowerCase()),
+        isNot(contains('inflamable')),
+      );
+      expect(
+        distractors.toSet(),
+        containsAll({'Corrosivo', 'Tóxico', 'Oxidante'}),
+      );
+    });
+
+    test('no genera textos cuando la cantidad solicitada no es positiva', () {
+      final distractors = DistractorGenerator.pickDistinctTextValues(
+        correct: 'Inflamable',
+        values: const ['Corrosivo', 'Tóxico'],
+        random: Random(42),
+        count: 0,
+      );
+
+      expect(distractors, isEmpty);
+    });
+    test('prioriza compuestos relacionados como distractores', () {
+      final correct = compounds.first;
+
+      final distractors = DistractorGenerator.pickRelatedCompounds(
+        correct,
+        compounds,
+        Random(42),
+        count: 3,
+      );
+
+      expect(distractors, hasLength(3));
+      expect(
+        distractors.any((compound) => compound.id == correct.id),
+        isFalse,
+      );
+      expect(
+        distractors.map((compound) => compound.id).toSet(),
+        hasLength(3),
+      );
+
+      final sameCategory = distractors
+          .where((compound) => compound.category == correct.category)
+          .length;
+
+      expect(sameCategory, greaterThanOrEqualTo(2));
+    });
+
+    test('prioriza categorías químicas relacionadas', () {
+      final distractors = DistractorGenerator.pickRelatedCategories(
+        'Halógeno',
+        const {
+          'Halógeno',
+          'Gas noble',
+          'No metal',
+          'Metaloide',
+          'Metal alcalino',
+          'Actínido',
+        },
+        Random(42),
+        count: 3,
+      );
+
+      expect(distractors, hasLength(3));
+      expect(distractors.toSet(), hasLength(3));
+      expect(distractors, isNot(contains('Halógeno')));
+      expect(
+        distractors.toSet(),
+        equals({'Gas noble', 'No metal', 'Metaloide'}),
+      );
+    });
+
+    test('prioriza nombres relacionados al crear distractores', () {
+      final correct = ElementItem(
+        id: 'Na',
+        name: 'Sodio',
+        symbol: 'Na',
+        atomicNumber: 11,
+        category: 'Metal alcalino',
+        summary: 'Elemento de prueba',
+        uses: const ['Prueba'],
+        funFact: 'Dato de prueba',
+        x: 1,
+        y: 1,
+      );
+
+      final candidates = [
+        correct,
+        ElementItem(
+          id: 'Li',
+          name: 'Litio',
+          symbol: 'Li',
+          atomicNumber: 3,
+          category: 'Metal alcalino',
+          summary: 'Elemento de prueba',
+          uses: const ['Prueba'],
+          funFact: 'Dato de prueba',
+          x: 2,
+          y: 1,
+        ),
+        ElementItem(
+          id: 'K',
+          name: 'Potasio',
+          symbol: 'K',
+          atomicNumber: 19,
+          category: 'Metal alcalino',
+          summary: 'Elemento de prueba',
+          uses: const ['Prueba'],
+          funFact: 'Dato de prueba',
+          x: 3,
+          y: 1,
+        ),
+        ElementItem(
+          id: 'Si',
+          name: 'Silicio',
+          symbol: 'Si',
+          atomicNumber: 14,
+          category: 'Metaloide',
+          summary: 'Elemento de prueba',
+          uses: const ['Prueba'],
+          funFact: 'Dato de prueba',
+          x: 4,
+          y: 1,
+        ),
+        ElementItem(
+          id: 'O',
+          name: 'Oxígeno',
+          symbol: 'O',
+          atomicNumber: 8,
+          category: 'No metal',
+          summary: 'Elemento de prueba',
+          uses: const ['Prueba'],
+          funFact: 'Dato de prueba',
+          x: 5,
+          y: 1,
+        ),
+      ];
+
+      final distractors = DistractorGenerator.pickSimilarNameElements(
+        correct,
+        candidates,
+        Random(42),
+        count: 3,
+      );
+
+      final names = distractors.map((element) => element.name).toList();
+
+      expect(names, contains('Litio'));
+      expect(names, contains('Potasio'));
+      expect(names, contains('Silicio'));
+      expect(names, isNot(contains('Sodio')));
+      expect(names, isNot(contains('Oxígeno')));
+    });
+    test('genera números atómicos cercanos y únicos', () {
+      final distractors = DistractorGenerator.pickNearbyAtomicNumbers(
+        11,
+        Random(42),
+        count: 3,
+      );
+
+      expect(distractors, hasLength(3));
+      expect(distractors.toSet(), hasLength(3));
+      expect(distractors, isNot(contains(11)));
+
+      expect(
+        distractors.every((number) => (number - 11).abs() <= 2),
+        isTrue,
+      );
+    });
+
+    test('genera distractores válidos para el número atómico 1', () {
+      final distractors = DistractorGenerator.pickNearbyAtomicNumbers(
+        1,
+        Random(42),
+        count: 3,
+      );
+
+      expect(distractors, equals([2, 3, 4]));
+    });
+    test('genera distractores válidos para el número atómico 118', () {
+      final distractors = DistractorGenerator.pickNearbyAtomicNumbers(
+        118,
+        Random(42),
+        count: 3,
+      );
+
+      expect(distractors, equals([117, 116, 115]));
+    });
+    test('prioriza símbolos similares al crear distractores', () {
+      final correct = ElementItem(
+        id: 'Na',
+        name: 'Sodio',
+        symbol: 'Na',
+        atomicNumber: 11,
+        category: 'Metal alcalino',
+        summary: 'Elemento de prueba',
+        uses: const ['Prueba'],
+        funFact: 'Dato de prueba',
+        x: 1,
+        y: 1,
+      );
+
+      final candidates = [
+        correct,
+        ElementItem(
+          id: 'Ne',
+          name: 'Neón',
+          symbol: 'Ne',
+          atomicNumber: 10,
+          category: 'Gas noble',
+          summary: 'Elemento de prueba',
+          uses: const ['Prueba'],
+          funFact: 'Dato de prueba',
+          x: 2,
+          y: 1,
+        ),
+        ElementItem(
+          id: 'Ni',
+          name: 'Níquel',
+          symbol: 'Ni',
+          atomicNumber: 28,
+          category: 'Metal de transición',
+          summary: 'Elemento de prueba',
+          uses: const ['Prueba'],
+          funFact: 'Dato de prueba',
+          x: 3,
+          y: 1,
+        ),
+        ElementItem(
+          id: 'Li',
+          name: 'Litio',
+          symbol: 'Li',
+          atomicNumber: 3,
+          category: 'Metal alcalino',
+          summary: 'Elemento de prueba',
+          uses: const ['Prueba'],
+          funFact: 'Dato de prueba',
+          x: 4,
+          y: 1,
+        ),
+        ElementItem(
+          id: 'O',
+          name: 'Oxígeno',
+          symbol: 'O',
+          atomicNumber: 8,
+          category: 'No metal',
+          summary: 'Elemento de prueba',
+          uses: const ['Prueba'],
+          funFact: 'Dato de prueba',
+          x: 5,
+          y: 1,
+        ),
+      ];
+
+      final distractors = DistractorGenerator.pickSimilarSymbolElements(
+        correct,
+        candidates,
+        Random(42),
+        count: 3,
+      );
+
+      final symbols = distractors.map((element) => element.symbol).toList();
+
+      expect(symbols, containsAll(['Ne', 'Ni', 'Li']));
+      expect(symbols, isNot(contains('Na')));
+      expect(symbols, isNot(contains('O')));
+    });
+    test('los distractores de elementos son únicos y excluyen el correcto', () {
+      final correct = elements.first;
+
+      final distractors = DistractorGenerator.pickDistinctElements(
+        elements,
+        Random(42),
+        count: 3,
+        excludeIds: {correct.id},
+      );
+
+      expect(distractors, hasLength(3));
+      expect(
+        distractors.any((element) => element.id == correct.id),
+        isFalse,
+      );
+      expect(
+        distractors.map((element) => element.id).toSet(),
+        hasLength(3),
+      );
+    });
+
+    test('los distractores de compuestos son únicos y excluyen el correcto',
+        () {
+      final correct = compounds.first;
+
+      final distractors = DistractorGenerator.pickDistinctCompounds(
+        compounds,
+        Random(42),
+        count: 3,
+        excludeIds: {correct.id},
+      );
+
+      expect(distractors, hasLength(3));
+      expect(
+        distractors.any((compound) => compound.id == correct.id),
+        isFalse,
+      );
+      expect(
+        distractors.map((compound) => compound.id).toSet(),
+        hasLength(3),
+      );
+    });
+
+    test('devuelve solo los distractores disponibles si no son suficientes',
+        () {
+      final available = elements.take(2).toList();
+      final correct = available.first;
+
+      final distractors = DistractorGenerator.pickDistinctElements(
+        available,
+        Random(42),
+        count: 3,
+        excludeIds: {correct.id},
+      );
+
+      expect(distractors, hasLength(1));
+      expect(distractors.single.id, available.last.id);
+    });
+
+    test('genera el mismo quiz cuando recibe la misma semilla', () {
+      final first = QuizGenerator.generate(
+        elements: elements,
+        compounds: compounds,
+        total: 10,
+        random: Random(42),
+      );
+
+      final second = QuizGenerator.generate(
+        elements: elements,
+        compounds: compounds,
+        total: 10,
+        random: Random(42),
+      );
+
+      expect(
+        first.map((question) => question.prompt).toList(),
+        second.map((question) => question.prompt).toList(),
+      );
+
+      expect(
+        first.map((question) => question.options).toList(),
+        second.map((question) => question.options).toList(),
+      );
+
+      expect(
+        first.map((question) => question.correctIndex).toList(),
+        second.map((question) => question.correctIndex).toList(),
+      );
+    });
+    test('genera el número correcto de preguntas', () {
       final questions = QuizGenerator.generate(
         elements: elements,
         compounds: compounds,
         total: 10,
+        random: Random(42),
       );
       expect(questions.length, 10);
     });
@@ -120,6 +501,31 @@ void main() {
       for (final question in questions) {
         expect(question.options.length, 4);
         expect(question.options.toSet().length, question.options.length);
+        expect(
+          question.options.every((option) => option.trim().isNotEmpty),
+          isTrue,
+        );
+      }
+    });
+
+    test('las preguntas de elementos tienen opciones únicas y no vacías', () {
+      final questions = QuizGenerator.generate(
+        elements: elements,
+        compounds: compounds,
+        mode: QuizMode.mixed,
+        total: 100,
+        random: Random(42),
+      ).where((question) => question.itemType == 'element');
+
+      expect(questions, isNotEmpty);
+
+      for (final question in questions) {
+        expect(question.options, hasLength(4));
+        expect(question.options.toSet(), hasLength(4));
+        expect(
+          question.options.every((option) => option.trim().isNotEmpty),
+          isTrue,
+        );
       }
     });
   });

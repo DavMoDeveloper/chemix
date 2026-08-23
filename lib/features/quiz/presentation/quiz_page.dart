@@ -105,7 +105,7 @@ class _QuizPageState extends State<QuizPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Text(
-                        'Quieres mejorar mas rapido?',
+                        '¿Quieres mejorar más rápido?',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,

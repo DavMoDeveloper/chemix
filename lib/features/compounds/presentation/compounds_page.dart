@@ -18,7 +18,7 @@ class CompoundsPage extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: TextField(
             decoration: InputDecoration(
-              hintText: 'Buscar compuesto (H2O, acido, sal...)',
+              hintText: 'Buscar compuesto (H2O, ácido, sal...)',
               prefixIcon: const Icon(Icons.search),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),

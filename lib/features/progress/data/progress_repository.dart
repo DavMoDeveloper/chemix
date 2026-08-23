@@ -478,19 +478,19 @@ class ProgressRepository {
       case 'element:symbol_to_name':
         return 'Simbolo a nombre';
       case 'element:name_to_symbol':
-        return 'Nombre a simbolo';
+        return 'Nombre a símbolo';
       case 'element:atomic_number':
-        return 'Numero atomico';
+        return 'Número atómico';
       case 'element:category':
         return 'Categorias de elementos';
       case 'compound:formula_to_name':
         return 'Formula a compuesto';
       case 'compound:name_to_formula':
-        return 'Compuesto a formula';
+        return 'Compuesto a fórmula';
       case 'compound:compound_category':
         return 'Tipos de compuestos';
       case 'compound:safety':
-        return 'Seguridad quimica';
+        return 'Seguridad química';
       default:
         return key;
     }
