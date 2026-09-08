@@ -7,6 +7,7 @@ import '../core/analytics/analytics_service.dart';
 import '../features/compounds/bloc/compounds_bloc.dart';
 import '../features/compounds/bloc/compounds_event.dart';
 import '../features/compounds/data/compounds_repository.dart';
+import '../features/quiz/data/curated_question_repository.dart';
 
 // Elements
 import '../features/elements/data/elements_repository.dart';
@@ -41,6 +42,7 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   // Instanciados una única vez en el ciclo de vida
+  late final CuratedQuestionRepository _curatedQuestionRepo;
   late final AnalyticsService _analytics;
   late final CompoundsRepository _compoundsRepo;
   late final ElementsRepository _elementsRepo;
@@ -52,6 +54,7 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
+    _curatedQuestionRepo = CuratedQuestionRepository();
     _analytics = AnalyticsService();
     _compoundsRepo = CompoundsRepository();
     _elementsRepo = ElementsRepository();
@@ -65,6 +68,9 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
+        RepositoryProvider<CuratedQuestionRepository>.value(
+          value: _curatedQuestionRepo,
+        ),
         RepositoryProvider<AnalyticsService>.value(value: _analytics),
         RepositoryProvider<CompoundsRepository>.value(value: _compoundsRepo),
         RepositoryProvider<ElementsRepository>.value(value: _elementsRepo),
@@ -103,6 +109,7 @@ class _MyAppState extends State<MyApp> {
             create: (ctx) => QuizBloc(
               elementsRepo: ctx.read<ElementsRepository>(),
               compoundsRepo: ctx.read<CompoundsRepository>(),
+              curatedQuestionRepo: ctx.read<CuratedQuestionRepository>(),
               premiumBloc: ctx.read<PremiumBloc>(),
               progressBloc: ctx.read<ProgressBloc>(),
               progressRepo: ctx.read<ProgressRepository>(),

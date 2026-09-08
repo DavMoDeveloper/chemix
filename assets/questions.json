@@ -1,0 +1,91 @@
+[
+  {
+    "id": "element-sodium-symbol-01",
+    "module": "elementsBasics",
+    "difficulty": "basic",
+    "itemType": "element",
+    "itemIds": ["Na"],
+    "questionType": "curated_symbol",
+    "prompt": "¿Cuál es el símbolo químico del sodio?",
+    "options": ["So", "S", "Na", "Sd"],
+    "correctIndex": 2,
+    "explanation": "El símbolo Na proviene del nombre latino Natrium. Es común confundirlo con símbolos construidos directamente a partir de la palabra sodio.",
+    "tags": ["elementos", "símbolos", "sodio"],
+    "enabled": true
+  },
+  {
+    "id": "element-hydrogen-atomic-number-01",
+    "module": "elementsBasics",
+    "difficulty": "basic",
+    "itemType": "element",
+    "itemIds": ["H"],
+    "questionType": "curated_atomic_number",
+    "prompt": "¿Qué elemento tiene el número atómico 1?",
+    "options": ["Helio", "Hidrógeno", "Litio", "Oxígeno"],
+    "correctIndex": 1,
+    "explanation": "El hidrógeno tiene número atómico 1, por lo que su núcleo contiene un protón. Es el primer elemento de la tabla periódica.",
+    "tags": ["elementos", "número atómico", "hidrógeno"],
+    "enabled": true
+  },
+  {
+    "id": "category-helium-neon-01",
+    "module": "elementCategories",
+    "difficulty": "intermediate",
+    "itemType": "element",
+    "itemIds": ["He", "Ne"],
+    "questionType": "curated_shared_category",
+    "prompt": "¿A qué familia pertenecen el helio y el neón?",
+    "options": [
+      "Metales alcalinos",
+      "Halógenos",
+      "Gases nobles",
+      "Metales de transición"
+    ],
+    "correctIndex": 2,
+    "explanation": "El helio y el neón son gases nobles. Tienen una capa electrónica externa estable y presentan muy poca reactividad química.",
+    "tags": ["categorías", "gases nobles", "helio", "neón"],
+    "enabled": true
+  },
+  {
+    "id": "category-halogen-identification-01",
+    "module": "elementCategories",
+    "difficulty": "basic",
+    "itemType": "element",
+    "itemIds": ["Cl"],
+    "questionType": "curated_category_identification",
+    "prompt": "¿Cuál de los siguientes elementos es un halógeno?",
+    "options": ["Cloro", "Hierro", "Calcio", "Potasio"],
+    "correctIndex": 0,
+    "explanation": "El cloro pertenece al grupo 17 de la tabla periódica, conocido como la familia de los halógenos.",
+    "tags": ["categorías", "halógenos", "cloro"],
+    "enabled": true
+  },
+  {
+    "id": "compound-hydrochloric-acid-formula-01",
+    "module": "compounds",
+    "difficulty": "basic",
+    "itemType": "concept",
+    "itemIds": ["hydrochloric-acid"],
+    "questionType": "curated_formula",
+    "prompt": "¿Cuál es la fórmula química del ácido clorhídrico?",
+    "options": ["HCl", "NaCl", "H2O", "NaOH"],
+    "correctIndex": 0,
+    "explanation": "El ácido clorhídrico es una disolución acuosa de cloruro de hidrógeno, cuya fórmula química es HCl.",
+    "tags": ["compuestos", "fórmulas", "ácidos"],
+    "enabled": true
+  },
+  {
+    "id": "safety-ghs-oxidizer-01",
+    "module": "compounds",
+    "difficulty": "intermediate",
+    "itemType": "concept",
+    "itemIds": ["ghs-oxidizer"],
+    "questionType": "safety_pictogram",
+    "prompt": "¿Qué significa el pictograma de una llama sobre un círculo?",
+    "options": ["Inflamable", "Corrosivo", "Comburente", "Tóxico"],
+    "correctIndex": 2,
+    "explanation": "El pictograma de una llama sobre un círculo identifica sustancias comburentes u oxidantes, que pueden provocar o agravar un incendio.",
+    "tags": ["seguridad", "GHS", "pictogramas", "comburente"],
+    "enabled": true
+  }
+]

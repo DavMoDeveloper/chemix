@@ -108,12 +108,32 @@ class QuizGenerator {
         questions.add(_symbolToName(el, elements, rnd));
         questions.add(_nameToSymbol(el, elements, rnd));
         questions.add(_atomicNumber(el, rnd));
+        questions.add(_atomicNumberToElement(el, elements, rnd));
       }
-      if (!basicOnly) {
+      if (!basicOnly && el.category.trim().isNotEmpty) {
         questions.add(_category(el, elements, rnd));
+        questions.add(_categoryToElement(el, elements, rnd));
+
+        final hasCategoryPartner = elements.any(
+          (candidate) =>
+              candidate.id != el.id &&
+              candidate.category.trim() == el.category.trim(),
+        );
+
+        if (hasCategoryPartner) {
+          questions.add(_sharedCategory(el, elements, rnd));
+        }
       }
       if (!basicOnly && !categoriesOnly && el.uses.isNotEmpty) {
         questions.add(_elementUse(el, elements, rnd));
+
+        final uniqueUses = _uniqueUsesForElement(el, elements);
+
+        if (uniqueUses.isNotEmpty) {
+          questions.add(
+            _useToElement(el, elements, uniqueUses, rnd),
+          );
+        }
       }
     }
 
@@ -218,6 +238,34 @@ class QuizGenerator {
     );
   }
 
+  static Question _atomicNumberToElement(
+    ElementItem element,
+    List<ElementItem> all,
+    Random random,
+  ) {
+    final correct = element.name;
+
+    final wrongs = DistractorGenerator.pickNearbyAtomicNumberElements(
+      element,
+      all,
+      random,
+      count: 3,
+    ).map((candidate) => candidate.name).toList();
+
+    final options = [...wrongs, correct]..shuffle(random);
+
+    return Question(
+      itemId: element.id,
+      itemType: 'element',
+      questionType: 'atomic_number_to_element',
+      prompt: '¿Qué elemento tiene el número atómico ${element.atomicNumber}?',
+      options: options,
+      correctIndex: options.indexOf(correct),
+      explanation:
+          'El número atómico ${element.atomicNumber} corresponde a ${element.name}. Este número indica que su núcleo contiene ${element.atomicNumber} protones.',
+    );
+  }
+
   static Question _category(
     ElementItem el,
     List<ElementItem> all,
@@ -260,6 +308,89 @@ class QuizGenerator {
       correctIndex: options.indexOf(correct),
       explanation:
           '${el.name} pertenece a "$correct". Ubicar la categoría ayuda a predecir comportamiento y reactividad.',
+    );
+  }
+
+  static Question _categoryToElement(
+    ElementItem element,
+    List<ElementItem> all,
+    Random random,
+  ) {
+    final correct = element.name;
+
+    final wrongs = DistractorGenerator.pickElementsOutsideCategory(
+      element,
+      all,
+      random,
+      count: 3,
+    ).map((candidate) => candidate.name).toList();
+
+    final options = [...wrongs, correct]..shuffle(random);
+
+    return Question(
+      itemId: element.id,
+      itemType: 'element',
+      questionType: 'category_to_element',
+      prompt:
+          '¿Cuál de los siguientes elementos pertenece a la categoría «${element.category}»?',
+      options: options,
+      correctIndex: options.indexOf(correct),
+      explanation:
+          '${element.name} pertenece a la categoría «${element.category}». Los elementos de una misma categoría suelen compartir propiedades químicas.',
+    );
+  }
+
+  static Question _sharedCategory(
+    ElementItem element,
+    List<ElementItem> all,
+    Random random,
+  ) {
+    final partners = all
+        .where(
+          (candidate) =>
+              candidate.id != element.id &&
+              candidate.category.trim() == element.category.trim(),
+        )
+        .toList()
+      ..shuffle(random);
+
+    final partner = partners.first;
+    final correct = element.category.trim();
+
+    const fallbackCategories = {
+      'No metal',
+      'Halógeno',
+      'Gas noble',
+      'Metaloide',
+      'Metal alcalino',
+      'Metal alcalinotérreo',
+      'Metal de transición',
+      'Metal postransición',
+      'Lantánido',
+      'Actínido',
+    };
+
+    final wrongs = DistractorGenerator.pickRelatedCategories(
+      correct,
+      {
+        ...all.map((candidate) => candidate.category),
+        ...fallbackCategories,
+      },
+      random,
+      count: 3,
+    );
+
+    final options = [...wrongs, correct]..shuffle(random);
+
+    return Question(
+      itemId: element.id,
+      itemType: 'element',
+      questionType: 'shared_category',
+      prompt: '¿Qué categoría comparten ${element.name} y ${partner.name}?',
+      options: options,
+      correctIndex: options.indexOf(correct),
+      explanation:
+          '${element.name} y ${partner.name} pertenecen a la categoría «$correct», por lo que comparten propiedades químicas características.',
     );
   }
 
@@ -373,6 +504,39 @@ class QuizGenerator {
     );
   }
 
+  static List<String> _uniqueUsesForElement(
+    ElementItem element,
+    List<ElementItem> all,
+  ) {
+    final uniqueUses = <String>[];
+    final addedUses = <String>{};
+
+    for (final rawUse in element.uses) {
+      final use = rawUse.trim();
+      final normalizedUse = use.toLowerCase();
+
+      if (normalizedUse.isEmpty || addedUses.contains(normalizedUse)) {
+        continue;
+      }
+
+      final usedByAnotherElement = all.any(
+        (candidate) =>
+            candidate.id != element.id &&
+            candidate.uses.any(
+              (candidateUse) =>
+                  candidateUse.trim().toLowerCase() == normalizedUse,
+            ),
+      );
+
+      if (!usedByAnotherElement) {
+        uniqueUses.add(use);
+        addedUses.add(normalizedUse);
+      }
+    }
+
+    return uniqueUses;
+  }
+
   static Question _elementUse(
     ElementItem element,
     List<ElementItem> all,
@@ -398,6 +562,36 @@ class QuizGenerator {
       options: options,
       correctIndex: options.indexOf(correct),
       explanation: '${element.name} se utiliza en: ${element.uses.join(', ')}.',
+    );
+  }
+
+  static Question _useToElement(
+    ElementItem element,
+    List<ElementItem> all,
+    List<String> uniqueUses,
+    Random random,
+  ) {
+    final selectedUse = uniqueUses[random.nextInt(uniqueUses.length)];
+    final correct = element.name;
+
+    final wrongs = DistractorGenerator.pickSimilarNameElements(
+      element,
+      all,
+      random,
+      count: 3,
+    ).map((candidate) => candidate.name).toList();
+
+    final options = [...wrongs, correct]..shuffle(random);
+
+    return Question(
+      itemId: element.id,
+      itemType: 'element',
+      questionType: 'use_to_element',
+      prompt: '¿Qué elemento tiene entre sus usos «$selectedUse»?',
+      options: options,
+      correctIndex: options.indexOf(correct),
+      explanation:
+          'El uso «$selectedUse» está asociado a ${element.name}. Otros usos de este elemento incluyen: ${element.uses.join(', ')}.',
     );
   }
 

@@ -476,21 +476,29 @@ class ProgressRepository {
   String _topicLabel(String key) {
     switch (key) {
       case 'element:symbol_to_name':
-        return 'Simbolo a nombre';
+        return 'Símbolo a nombre';
       case 'element:name_to_symbol':
         return 'Nombre a símbolo';
       case 'element:atomic_number':
         return 'Número atómico';
       case 'element:category':
-        return 'Categorias de elementos';
+        return 'Categorías de elementos';
       case 'compound:formula_to_name':
-        return 'Formula a compuesto';
+        return 'Fórmula a compuesto';
       case 'compound:name_to_formula':
         return 'Compuesto a fórmula';
       case 'compound:compound_category':
         return 'Tipos de compuestos';
       case 'compound:safety':
         return 'Seguridad química';
+      case 'element:atomic_number_to_element':
+        return 'Número atómico a elemento';
+      case 'element:category_to_element':
+        return 'Categoría a elemento';
+      case 'element:shared_category':
+        return 'Categoría compartida';
+      case 'element:use_to_element':
+        return 'Uso a elemento';
       default:
         return key;
     }

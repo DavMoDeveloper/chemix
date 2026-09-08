@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../compounds/data/compounds_repository.dart';
 import '../../elements/data/elements_repository.dart';
@@ -12,6 +13,9 @@ import '../data/review_service.dart';
 import '../domain/quiz_generator.dart';
 import 'quiz_event.dart';
 import 'quiz_state.dart';
+import '../data/curated_question_repository.dart';
+import '../domain/question.dart';
+import '../domain/quiz_selection_service.dart';
 
 class QuizBloc extends Bloc<QuizEvent, QuizState> {
   static const int premiumNudgeThreshold = 3;
@@ -31,6 +35,8 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
   bool _isReviewMode = false;
   final Set<String> _reviewSolvedKeys = {};
 
+  final CuratedQuestionRepository curatedQuestionRepo;
+
   QuizBloc({
     required this.elementsRepo,
     required this.compoundsRepo,
@@ -38,12 +44,51 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
     required this.progressBloc,
     required this.progressRepo,
     required this.reviewService,
+    required this.curatedQuestionRepo,
   }) : super(QuizInitial()) {
     on<QuizStarted>(_onStarted);
     on<ReviewQuizStarted>(_onReviewStarted);
     on<AnswerSelected>(_onAnswer);
     on<NextQuestion>(_onNext);
     on<QuizFinished>(_onFinished);
+  }
+
+  Future<List<Question>> _loadCuratedQuestions(
+    QuizMode mode, {
+    Set<String> allowedMasteryKeys = const {},
+  }) async {
+    try {
+      final curated = switch (mode) {
+        QuizMode.elementsBasics =>
+          await curatedQuestionRepo.getForModule('elementsBasics'),
+        QuizMode.elementCategories =>
+          await curatedQuestionRepo.getForModule('elementCategories'),
+        QuizMode.compounds =>
+          await curatedQuestionRepo.getForModule('compounds'),
+        QuizMode.mixed ||
+        QuizMode.reviewDue =>
+          await curatedQuestionRepo.getAll(),
+      };
+
+      final questions =
+          curated.map((question) => question.toQuestion()).toList();
+
+      if (mode != QuizMode.reviewDue) {
+        return questions;
+      }
+
+      return questions
+          .where(
+            (question) => allowedMasteryKeys.contains(question.masteryKey),
+          )
+          .toList();
+    } catch (error, stackTrace) {
+      debugPrint(
+        'No se pudo cargar el banco editorial: $error',
+      );
+      debugPrintStack(stackTrace: stackTrace);
+      return const [];
+    }
   }
 
   Future<void> _onReviewStarted(
@@ -58,18 +103,30 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
     final targetKeys = {...wrongKeys, ...dueKeys};
 
     if (targetKeys.isEmpty) {
-      emit(QuizLocked('Aun no tienes repasos pendientes.'));
+      emit(QuizLocked('Aún no tienes repasos pendientes.'));
       return;
     }
 
     final elements = await elementsRepo.getAll();
     final compounds = await compoundsRepo.getAll();
-    final questions = QuizGenerator.generate(
+    final generatedQuestions = QuizGenerator.generate(
       elements: elements,
       compounds: compounds,
       mode: QuizMode.reviewDue,
       allowedMasteryKeys: targetKeys,
       total: 10,
+    );
+
+    final curatedQuestions = await _loadCuratedQuestions(
+      QuizMode.reviewDue,
+      allowedMasteryKeys: targetKeys,
+    );
+
+    final questions = QuizSelectionService.select(
+      generatedQuestions: generatedQuestions,
+      curatedQuestions: curatedQuestions,
+      total: 10,
+      maxCurated: 3,
     );
 
     if (questions.isEmpty) {
@@ -105,11 +162,22 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
 
     final elements = await elementsRepo.getAll();
     final compounds = await compoundsRepo.getAll();
-    final questions = QuizGenerator.generate(
+    final generatedQuestions = QuizGenerator.generate(
       elements: elements,
       compounds: compounds,
       mode: event.mode,
       total: 10,
+    );
+
+    final curatedQuestions = await _loadCuratedQuestions(
+      event.mode,
+    );
+
+    final questions = QuizSelectionService.select(
+      generatedQuestions: generatedQuestions,
+      curatedQuestions: curatedQuestions,
+      total: 10,
+      maxCurated: 3,
     );
 
     emit(QuizInProgress(

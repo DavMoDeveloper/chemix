@@ -75,6 +75,208 @@ void main() {
       ),
     );
 
+    test('genera preguntas de uso a elemento', () {
+      final questions = QuizGenerator.generate(
+        elements: elements,
+        compounds: compounds,
+        mode: QuizMode.mixed,
+        total: 500,
+        random: Random(42),
+      );
+
+      final useQuestions = questions
+          .where(
+            (question) => question.questionType == 'use_to_element',
+          )
+          .toList();
+
+      expect(useQuestions, isNotEmpty);
+
+      for (final question in useQuestions) {
+        final correctElement = elements.firstWhere(
+          (element) => element.id == question.itemId,
+        );
+
+        expect(question.correctAnswer, correctElement.name);
+        expect(question.options, hasLength(4));
+        expect(question.options.toSet(), hasLength(4));
+        expect(
+          correctElement.uses.any(
+            (use) => question.prompt.contains(use.trim()),
+          ),
+          isTrue,
+        );
+        expect(question.explanation, contains(correctElement.name));
+      }
+    });
+
+    test('no genera use_to_element para un uso compartido', () {
+      final sharedUseElements = [
+        ElementItem(
+          id: 'a',
+          name: 'Elemento A',
+          symbol: 'Aa',
+          atomicNumber: 1,
+          category: 'Categoría A',
+          summary: 'Elemento de prueba',
+          uses: const ['Baterías'],
+          funFact: 'Dato de prueba',
+          x: 1,
+          y: 1,
+        ),
+        ElementItem(
+          id: 'b',
+          name: 'Elemento B',
+          symbol: 'Bb',
+          atomicNumber: 2,
+          category: 'Categoría B',
+          summary: 'Elemento de prueba',
+          uses: const [' baterías '],
+          funFact: 'Dato de prueba',
+          x: 2,
+          y: 1,
+        ),
+      ];
+
+      final questions = QuizGenerator.generate(
+        elements: sharedUseElements,
+        compounds: const [],
+        mode: QuizMode.mixed,
+        total: 100,
+        random: Random(42),
+      );
+
+      expect(
+        questions.any(
+          (question) => question.questionType == 'use_to_element',
+        ),
+        isFalse,
+      );
+    });
+    test('genera preguntas de categoría a elemento', () {
+      final questions = QuizGenerator.generate(
+        elements: elements,
+        compounds: compounds,
+        mode: QuizMode.elementCategories,
+        total: 100,
+        random: Random(42),
+      );
+
+      final categoryQuestions = questions
+          .where(
+            (question) => question.questionType == 'category_to_element',
+          )
+          .toList();
+
+      expect(categoryQuestions, hasLength(elements.length));
+
+      for (final question in categoryQuestions) {
+        final correctElement = elements.firstWhere(
+          (element) => element.id == question.itemId,
+        );
+
+        expect(question.correctAnswer, correctElement.name);
+        expect(question.options, hasLength(4));
+        expect(question.options.toSet(), hasLength(4));
+
+        final optionElements = elements.where(
+          (element) => question.options.contains(element.name),
+        );
+
+        final elementsInCorrectCategory = optionElements.where(
+          (element) => element.category == correctElement.category,
+        );
+
+        expect(elementsInCorrectCategory, hasLength(1));
+      }
+    });
+
+    test('genera preguntas de categoría compartida', () {
+      final questions = QuizGenerator.generate(
+        elements: elements,
+        compounds: compounds,
+        mode: QuizMode.elementCategories,
+        total: 100,
+        random: Random(42),
+      );
+
+      final sharedQuestions = questions
+          .where(
+            (question) => question.questionType == 'shared_category',
+          )
+          .toList();
+
+      expect(sharedQuestions, isNotEmpty);
+
+      for (final question in sharedQuestions) {
+        final sourceElement = elements.firstWhere(
+          (element) => element.id == question.itemId,
+        );
+
+        expect(question.prompt, contains(sourceElement.name));
+        expect(question.correctAnswer, sourceElement.category);
+        expect(question.options, hasLength(4));
+        expect(question.options.toSet(), hasLength(4));
+        expect(question.explanation, contains(sourceElement.category));
+      }
+    });
+
+    test('no genera categoría compartida para categorías sin pareja', () {
+      final uniqueCategoryElement = ElementItem(
+        id: 'unique',
+        name: 'Elemento único',
+        symbol: 'Ue',
+        atomicNumber: 1,
+        category: 'Categoría única',
+        summary: 'Elemento de prueba',
+        uses: const ['Prueba'],
+        funFact: 'Dato de prueba',
+        x: 1,
+        y: 1,
+      );
+
+      final questions = QuizGenerator.generate(
+        elements: [uniqueCategoryElement],
+        compounds: compounds,
+        mode: QuizMode.elementCategories,
+        total: 20,
+        random: Random(42),
+      );
+
+      expect(
+        questions.any(
+          (question) => question.questionType == 'shared_category',
+        ),
+        isFalse,
+      );
+    });
+
+    test('los distractores no pertenecen a la categoría correcta', () {
+      final correct = elements.first;
+
+      final distractors = DistractorGenerator.pickElementsOutsideCategory(
+        correct,
+        elements,
+        Random(42),
+        count: 3,
+      );
+
+      expect(distractors, hasLength(3));
+      expect(
+        distractors.every(
+          (element) => element.category != correct.category,
+        ),
+        isTrue,
+      );
+      expect(
+        distractors.any((element) => element.id == correct.id),
+        isFalse,
+      );
+      expect(
+        distractors.map((element) => element.id).toSet(),
+        hasLength(3),
+      );
+    });
     test('elimina distractores de texto vacíos o duplicados', () {
       final distractors = DistractorGenerator.pickDistinctTextValues(
         correct: 'Inflamable',

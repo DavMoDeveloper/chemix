@@ -26,6 +26,96 @@ class DistractorGenerator {
     },
   ];
 
+  static List<ElementItem> pickElementsOutsideCategory(
+    ElementItem correct,
+    List<ElementItem> elements,
+    Random random, {
+    required int count,
+  }) {
+    final candidates = elements
+        .where(
+          (element) =>
+              element.id != correct.id &&
+              element.name.trim().isNotEmpty &&
+              element.name != correct.name &&
+              element.category.trim().isNotEmpty &&
+              element.category != correct.category,
+        )
+        .toList()
+      ..shuffle(random);
+
+    final relatedCategories = pickRelatedCategories(
+      correct.category,
+      candidates.map((element) => element.category),
+      random,
+      count: count,
+    );
+
+    final selected = <ElementItem>[];
+    final selectedIds = <String>{};
+
+    for (final category in relatedCategories) {
+      final categoryCandidates = candidates
+          .where(
+            (element) =>
+                element.category == category &&
+                !selectedIds.contains(element.id),
+          )
+          .toList()
+        ..shuffle(random);
+
+      if (categoryCandidates.isNotEmpty) {
+        final element = categoryCandidates.first;
+        selected.add(element);
+        selectedIds.add(element.id);
+      }
+    }
+
+    if (selected.length < count) {
+      final remaining = candidates
+          .where((element) => !selectedIds.contains(element.id))
+          .toList()
+        ..shuffle(random);
+
+      for (final element in remaining) {
+        selected.add(element);
+        selectedIds.add(element.id);
+
+        if (selected.length == count) {
+          break;
+        }
+      }
+    }
+
+    return selected.take(count).toList();
+  }
+
+  static List<ElementItem> pickNearbyAtomicNumberElements(
+    ElementItem correct,
+    List<ElementItem> elements,
+    Random random, {
+    required int count,
+  }) {
+    final candidates = elements
+        .where(
+          (element) =>
+              element.id != correct.id &&
+              element.name.trim().isNotEmpty &&
+              element.name != correct.name,
+        )
+        .toList()
+      ..shuffle(random);
+
+    candidates.sort(
+      (first, second) =>
+          (first.atomicNumber - correct.atomicNumber).abs().compareTo(
+                (second.atomicNumber - correct.atomicNumber).abs(),
+              ),
+    );
+
+    return candidates.take(count).toList();
+  }
+
   static List<String> pickDistinctTextValues({
     required String correct,
     required Iterable<String> values,

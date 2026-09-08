@@ -292,9 +292,14 @@ class _QuizBody extends StatelessWidget {
                     ),
                   );
                 }),
-                if (hasAnswered && !isCorrect) ...[
+                if (hasAnswered &&
+                    !isCorrect &&
+                    (q.itemType == 'element' || q.itemType == 'compound')) ...[
                   const SizedBox(height: 12),
-                  _LearnCard(questionItemId: q.itemId, itemType: q.itemType),
+                  _LearnCard(
+                    questionItemId: q.itemId,
+                    itemType: q.itemType,
+                  ),
                 ],
                 const Spacer(),
                 AnimatedOpacity(
@@ -424,23 +429,32 @@ class _LearnCard extends StatelessWidget {
       );
     }
 
-    final repo = context.read<ElementsRepository>();
-    return FutureBuilder(
-      future: repo.getById(questionItemId),
-      builder: (context, snapshot) {
-        final el = snapshot.data;
-        if (el == null) return const SizedBox.shrink();
-        return _LearningSummary(
-          title: 'Aprende: ${el.name} (${el.symbol})',
-          lines: [
-            el.summary,
-            'Categoria: ${el.category}',
-            'Usos: ${el.uses.join(', ')}',
-            'Dato curioso: ${el.funFact}',
-          ],
-        );
-      },
-    );
+    if (itemType == 'element') {
+      final repo = context.read<ElementsRepository>();
+
+      return FutureBuilder(
+        future: repo.getById(questionItemId),
+        builder: (context, snapshot) {
+          final element = snapshot.data;
+
+          if (element == null) {
+            return const SizedBox.shrink();
+          }
+
+          return _LearningSummary(
+            title: 'Aprende: ${element.name} (${element.symbol})',
+            lines: [
+              element.summary,
+              'Categoría: ${element.category}',
+              'Usos: ${element.uses.join(', ')}',
+              'Dato curioso: ${element.funFact}',
+            ],
+          );
+        },
+      );
+    }
+
+    return const SizedBox.shrink();
   }
 }
 
