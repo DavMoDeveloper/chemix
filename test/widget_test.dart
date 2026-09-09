@@ -730,5 +730,103 @@ void main() {
         );
       }
     });
+
+    test('puede devolver todo el conjunto de preguntas candidatas', () {
+      final allQuestions = QuizGenerator.generate(
+        elements: elements,
+        compounds: compounds,
+        mode: QuizMode.mixed,
+        total: null,
+        random: Random(42),
+      );
+
+      final limitedQuestions = QuizGenerator.generate(
+        elements: elements,
+        compounds: compounds,
+        mode: QuizMode.mixed,
+        total: 10,
+        random: Random(42),
+      );
+
+      expect(allQuestions.length, greaterThan(10));
+      expect(limitedQuestions, hasLength(10));
+    });
+
+    test('devuelve una lista vacía cuando total es cero', () {
+      final questions = QuizGenerator.generate(
+        elements: elements,
+        compounds: compounds,
+        total: 0,
+        random: Random(42),
+      );
+
+      expect(questions, isEmpty);
+    });
+    test('el repaso encuentra preguntas mediante una masteryKey secundaria',
+        () {
+      final allReviewQuestions = QuizGenerator.generate(
+        elements: elements,
+        compounds: compounds,
+        mode: QuizMode.reviewDue,
+        total: null,
+        random: Random(42),
+      );
+
+      final sharedQuestion = allReviewQuestions.firstWhere(
+        (question) => question.questionType == 'shared_category',
+      );
+
+      expect(sharedQuestion.allItemIds, hasLength(2));
+      expect(sharedQuestion.masteryKeys, hasLength(2));
+
+      final secondaryMasteryKey = sharedQuestion.masteryKeys.last;
+
+      final filteredQuestions = QuizGenerator.generate(
+        elements: elements,
+        compounds: compounds,
+        mode: QuizMode.reviewDue,
+        allowedMasteryKeys: {secondaryMasteryKey},
+        total: null,
+        random: Random(42),
+      );
+
+      expect(filteredQuestions, isNotEmpty);
+
+      expect(
+        filteredQuestions.every(
+          (question) => question.masteryKeys.contains(secondaryMasteryKey),
+        ),
+        isTrue,
+      );
+
+      expect(
+        filteredQuestions.any(
+          (question) => question.questionType == 'shared_category',
+        ),
+        isTrue,
+      );
+    });
+    test('shared_category conserva los ids de ambos elementos', () {
+      final questions = QuizGenerator.generate(
+        elements: elements,
+        compounds: compounds,
+        mode: QuizMode.elementCategories,
+        total: null,
+        random: Random(42),
+      );
+
+      final sharedQuestions = questions.where(
+        (question) => question.questionType == 'shared_category',
+      );
+
+      expect(sharedQuestions, isNotEmpty);
+
+      for (final question in sharedQuestions) {
+        expect(question.itemIds, hasLength(2));
+        expect(question.itemIds.toSet(), hasLength(2));
+        expect(question.itemId, question.itemIds.first);
+        expect(question.masteryKeys, hasLength(2));
+      }
+    });
   });
 }

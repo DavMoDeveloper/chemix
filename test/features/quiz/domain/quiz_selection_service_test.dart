@@ -211,17 +211,59 @@ void main() {
       expect(selected, isEmpty);
     });
   });
+
+  test('distribuye diez preguntas en 4 básicas, 4 intermedias y 2 avanzadas',
+      () {
+    final generated = [
+      ..._questions(
+        count: 10,
+        source: 'generated',
+        difficulty: 'basic',
+      ),
+      ..._questions(
+        count: 10,
+        source: 'generated',
+        difficulty: 'intermediate',
+      ),
+      ..._questions(
+        count: 10,
+        source: 'generated',
+        difficulty: 'advanced',
+      ),
+    ];
+
+    final selected = QuizSelectionService.select(
+      generatedQuestions: generated,
+      curatedQuestions: const [],
+      total: 10,
+      random: Random(42),
+    );
+
+    int countDifficulty(String difficulty) {
+      return selected
+          .where(
+            (question) => question.resolvedDifficulty == difficulty,
+          )
+          .length;
+    }
+
+    expect(countDifficulty('basic'), 4);
+    expect(countDifficulty('intermediate'), 4);
+    expect(countDifficulty('advanced'), 2);
+  });
 }
 
 List<Question> _questions({
   required int count,
   required String source,
+  String difficulty = 'basic',
 }) {
   return List.generate(
     count,
     (index) => _question(
-      id: '$source-$index',
+      id: '$source-$difficulty-$index',
       source: source,
+      difficulty: difficulty,
     ),
   );
 }
@@ -230,6 +272,7 @@ Question _question({
   required String id,
   required String source,
   String? prompt,
+  String difficulty = 'basic',
 }) {
   return Question(
     questionId: source == 'curated' ? id : null,
@@ -242,6 +285,6 @@ Question _question({
     correctIndex: 0,
     explanation: 'Explicación de prueba.',
     source: source,
-    difficulty: 'basic',
+    difficulty: difficulty,
   );
 }

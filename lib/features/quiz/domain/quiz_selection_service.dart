@@ -17,48 +17,126 @@ class QuizSelectionService {
     }
 
     final rng = random ?? Random();
-
     final generated = [...generatedQuestions]..shuffle(rng);
     final curated = [...curatedQuestions]..shuffle(rng);
 
     final selected = <Question>[];
     final selectedIds = <String>{};
     final selectedPrompts = <String>{};
+    final difficultyCounts = <String, int>{
+      'basic': 0,
+      'intermediate': 0,
+      'advanced': 0,
+    };
 
-    bool tryAdd(Question question) {
+    final targets = _difficultyTargets(total);
+    final curatedLimit = maxCurated.clamp(0, total).toInt();
+    var curatedCount = 0;
+
+    bool tryAdd(
+      Question question, {
+      bool enforceDifficultyTarget = false,
+      bool enforceCuratedLimit = false,
+    }) {
+      if (selected.length >= total) {
+        return false;
+      }
+
       final normalizedPrompt = _normalizePrompt(question.prompt);
+      final difficulty = question.resolvedDifficulty;
 
       if (selectedIds.contains(question.stableId) ||
           selectedPrompts.contains(normalizedPrompt)) {
         return false;
       }
 
+      if (enforceDifficultyTarget &&
+          difficultyCounts[difficulty]! >= targets[difficulty]!) {
+        return false;
+      }
+
+      if (enforceCuratedLimit &&
+          question.source == 'curated' &&
+          curatedCount >= curatedLimit) {
+        return false;
+      }
+
       selected.add(question);
       selectedIds.add(question.stableId);
       selectedPrompts.add(normalizedPrompt);
+      difficultyCounts[difficulty] = difficultyCounts[difficulty]! + 1;
+
+      if (question.source == 'curated') {
+        curatedCount++;
+      }
+
       return true;
     }
 
-    final curatedTarget = maxCurated.clamp(0, total);
-
+    // Primero reserva contenido editorial sin exceder los objetivos
+    // de dificultad ni el límite editorial.
     for (final question in curated) {
-      if (selected.length >= curatedTarget) {
+      if (curatedCount >= curatedLimit) {
         break;
       }
 
-      tryAdd(question);
+      tryAdd(
+        question,
+        enforceDifficultyTarget: true,
+        enforceCuratedLimit: true,
+      );
     }
 
-    for (final question in generated) {
-      if (selected.length >= total) {
-        break;
+    // Después completa cada nivel con preguntas generadas.
+    for (final difficulty in [
+      'basic',
+      'intermediate',
+      'advanced',
+    ]) {
+      for (final question in generated) {
+        if (difficultyCounts[difficulty]! >= targets[difficulty]!) {
+          break;
+        }
+
+        if (question.resolvedDifficulty != difficulty) {
+          continue;
+        }
+
+        tryAdd(
+          question,
+          enforceDifficultyTarget: true,
+        );
       }
-
-      tryAdd(question);
     }
 
-    // Si no hay suficientes preguntas generadas, completa con las
-    // editoriales que quedaron fuera del límite inicial.
+    // Si faltan preguntas porque un nivel no tenía suficientes,
+    // completa con cualquier pregunta generada disponible.
+    if (selected.length < total) {
+      for (final question in generated) {
+        if (selected.length >= total) {
+          break;
+        }
+
+        tryAdd(question);
+      }
+    }
+
+    // Respeta todavía el límite editorial durante el primer respaldo.
+    if (selected.length < total) {
+      for (final question in curated) {
+        if (selected.length >= total) {
+          break;
+        }
+
+        tryAdd(
+          question,
+          enforceCuratedLimit: true,
+        );
+      }
+    }
+
+    // Como último recurso, supera el límite editorial para no entregar
+    // un quiz incompleto.
     if (selected.length < total) {
       for (final question in curated) {
         if (selected.length >= total) {
@@ -71,6 +149,29 @@ class QuizSelectionService {
 
     selected.shuffle(rng);
     return List.unmodifiable(selected);
+  }
+
+  static Map<String, int> _difficultyTargets(int total) {
+    const pattern = [
+      'basic',
+      'intermediate',
+      'basic',
+      'intermediate',
+      'advanced',
+    ];
+
+    final targets = {
+      'basic': 0,
+      'intermediate': 0,
+      'advanced': 0,
+    };
+
+    for (var index = 0; index < total; index++) {
+      final difficulty = pattern[index % pattern.length];
+      targets[difficulty] = targets[difficulty]! + 1;
+    }
+
+    return targets;
   }
 
   static String _normalizePrompt(String prompt) {

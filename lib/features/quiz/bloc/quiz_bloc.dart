@@ -79,7 +79,9 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
 
       return questions
           .where(
-            (question) => allowedMasteryKeys.contains(question.masteryKey),
+            (question) => question.masteryKeys.any(
+              allowedMasteryKeys.contains,
+            ),
           )
           .toList();
     } catch (error, stackTrace) {
@@ -114,7 +116,7 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
       compounds: compounds,
       mode: QuizMode.reviewDue,
       allowedMasteryKeys: targetKeys,
-      total: 10,
+      total: null,
     );
 
     final curatedQuestions = await _loadCuratedQuestions(
@@ -166,7 +168,7 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
       elements: elements,
       compounds: compounds,
       mode: event.mode,
-      total: 10,
+      total: null,
     );
 
     final curatedQuestions = await _loadCuratedQuestions(
@@ -203,7 +205,7 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
     }
 
     if (_isReviewMode && wasCorrect) {
-      _reviewSolvedKeys.add(question.masteryKey);
+      _reviewSolvedKeys.addAll(question.masteryKeys);
     }
 
     final isPremium = premiumBloc.state is PremiumActive;
@@ -212,7 +214,7 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
         !isPremium && !wasCorrect && newWrong >= premiumNudgeThreshold;
     final updatedCorrectIds = [
       ...s.correctElementIds,
-      if (wasCorrect && question.itemType == 'element') question.itemId,
+      if (wasCorrect && question.itemType == 'element') ...question.allItemIds,
     ];
     final answers = [
       ...s.answers,

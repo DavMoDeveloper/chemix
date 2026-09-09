@@ -13,6 +13,7 @@ class Question extends Equatable {
   final String source;
   final String difficulty;
   final String? imageAsset;
+  final List<String> learningObjectives;
 
   const Question({
     required this.itemId,
@@ -27,10 +28,29 @@ class Question extends Equatable {
     this.source = 'generated',
     this.difficulty = 'unspecified',
     this.imageAsset,
+    this.learningObjectives = const [],
   });
 
   String get elementId => itemId;
-  String get masteryKey => '$itemType:$itemId:$questionType';
+  String get masteryKey => masteryKeys.first;
+
+  List<String> get masteryKeys {
+    final configured = learningObjectives
+        .map((objective) => objective.trim())
+        .where((objective) => objective.isNotEmpty)
+        .toSet()
+        .toList();
+
+    if (configured.isNotEmpty) {
+      return configured;
+    }
+
+    return allItemIds
+        .map((id) => '$itemType:$id:$questionType')
+        .toSet()
+        .toList();
+  }
+
   String get topicKey => '$itemType:$questionType';
   String get correctAnswer => options[correctIndex];
   String get stableId => questionId ?? masteryKey;
@@ -41,6 +61,37 @@ class Question extends Equatable {
     }
 
     return itemIds;
+  }
+
+  String get resolvedDifficulty {
+    final configured = difficulty.trim().toLowerCase();
+
+    if (configured == 'basic' ||
+        configured == 'intermediate' ||
+        configured == 'advanced') {
+      return configured;
+    }
+
+    return switch (questionType) {
+      'symbol_to_name' ||
+      'name_to_symbol' ||
+      'atomic_number' ||
+      'atomic_number_to_element' ||
+      'formula_to_name' ||
+      'name_to_formula' =>
+        'basic',
+      'category' ||
+      'category_to_element' ||
+      'shared_category' ||
+      'element_use' ||
+      'use_to_element' ||
+      'compound_category' ||
+      'compound_use' ||
+      'state' =>
+        'intermediate',
+      'safety' || 'molar_mass' => 'advanced',
+      _ => 'intermediate',
+    };
   }
 
   @override
@@ -57,5 +108,6 @@ class Question extends Equatable {
         source,
         difficulty,
         imageAsset,
+        learningObjectives,
       ];
 }

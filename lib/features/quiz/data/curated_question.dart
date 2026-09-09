@@ -13,6 +13,7 @@ class CuratedQuestion {
   final String explanation;
   final List<String> tags;
   final bool enabled;
+  final List<String> learningObjectives;
   final String? imageAsset;
 
   const CuratedQuestion({
@@ -28,6 +29,7 @@ class CuratedQuestion {
     required this.explanation,
     required this.tags,
     required this.enabled,
+    required this.learningObjectives,
     this.imageAsset,
   });
 
@@ -45,6 +47,9 @@ class CuratedQuestion {
       explanation: (json['explanation'] ?? '').toString().trim(),
       tags: _stringList(json['tags']),
       enabled: json['enabled'] as bool? ?? true,
+      learningObjectives: _stringList(
+        json['learningObjectives'],
+      ),
       imageAsset: _nullableString(json['imageAsset']),
     );
   }
@@ -84,6 +89,7 @@ class CuratedQuestion {
       explanation: explanation,
       source: 'curated',
       difficulty: difficulty,
+      learningObjectives: learningObjectives,
       imageAsset: imageAsset,
     );
   }

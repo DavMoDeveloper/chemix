@@ -80,6 +80,13 @@ void main() {
       expect(question.itemId, 'He');
       expect(question.itemIds, ['He', 'Ne']);
       expect(question.allItemIds, ['He', 'Ne']);
+      expect(
+        question.masteryKeys,
+        [
+          'element:He:curated_shared_category',
+          'element:Ne:curated_shared_category',
+        ],
+      );
     });
 
     test('convierte preguntas conceptuales sin tratarlas como compuestos', () {

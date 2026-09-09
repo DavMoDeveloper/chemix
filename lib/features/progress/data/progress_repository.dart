@@ -238,33 +238,55 @@ class ProgressRepository {
 
       for (final answer in answers) {
         final question = answer.question;
-        final existing = current[question.masteryKey];
         final wasCorrect = answer.isCorrect;
-        final correctCount =
-            (existing?.correctCount ?? 0) + (wasCorrect ? 1 : 0);
-        final wrongCount = (existing?.wrongCount ?? 0) + (wasCorrect ? 0 : 1);
-        final mastery = _nextMastery(
-          previous: existing?.mastery ?? 0,
-          correctCount: correctCount,
-          wrongCount: wrongCount,
-          wasCorrect: wasCorrect,
-        );
 
-        current[question.masteryKey] = MasteryItem(
-          key: question.masteryKey,
-          itemId: question.itemId,
-          itemType: question.itemType,
-          questionType: question.questionType,
-          topic: question.topicKey,
-          correctCount: correctCount,
-          wrongCount: wrongCount,
-          lastAnswer: answer.selectedAnswer,
-          correctAnswer: question.correctAnswer,
-          lastAnsweredAt: now.toIso8601String(),
-          nextReviewAt:
-              _nextReviewDate(now, mastery, wasCorrect).toIso8601String(),
-          mastery: mastery,
-        );
+        for (final masteryKey in question.masteryKeys) {
+          final parts = masteryKey.split(':');
+
+          final targetItemType =
+              parts.length >= 2 ? parts.first : question.itemType;
+
+          final targetItemId = parts.length >= 2 ? parts[1] : question.itemId;
+
+          final targetQuestionType = parts.length >= 3
+              ? parts.sublist(2).join(':')
+              : question.questionType;
+
+          final targetTopic = '$targetItemType:$targetQuestionType';
+
+          final existing = current[masteryKey];
+
+          final correctCount =
+              (existing?.correctCount ?? 0) + (wasCorrect ? 1 : 0);
+
+          final wrongCount = (existing?.wrongCount ?? 0) + (wasCorrect ? 0 : 1);
+
+          final mastery = _nextMastery(
+            previous: existing?.mastery ?? 0,
+            correctCount: correctCount,
+            wrongCount: wrongCount,
+            wasCorrect: wasCorrect,
+          );
+
+          current[masteryKey] = MasteryItem(
+            key: masteryKey,
+            itemId: targetItemId,
+            itemType: targetItemType,
+            questionType: targetQuestionType,
+            topic: targetTopic,
+            correctCount: correctCount,
+            wrongCount: wrongCount,
+            lastAnswer: answer.selectedAnswer,
+            correctAnswer: question.correctAnswer,
+            lastAnsweredAt: now.toIso8601String(),
+            nextReviewAt: _nextReviewDate(
+              now,
+              mastery,
+              wasCorrect,
+            ).toIso8601String(),
+            mastery: mastery,
+          );
+        }
       }
 
       await _saveMasteryItems(prefs, current.values.toList());
@@ -499,6 +521,18 @@ class ProgressRepository {
         return 'Categoría compartida';
       case 'element:use_to_element':
         return 'Uso a elemento';
+      case 'element:curated_symbol':
+        return 'Símbolos de elementos';
+      case 'element:curated_atomic_number':
+        return 'Número atómico a elemento';
+      case 'element:curated_shared_category':
+        return 'Categoría compartida';
+      case 'element:curated_category_identification':
+        return 'Identificación de categorías';
+      case 'concept:curated_formula':
+        return 'Fórmulas de compuestos';
+      case 'concept:safety_pictogram':
+        return 'Pictogramas de seguridad';
       default:
         return key;
     }

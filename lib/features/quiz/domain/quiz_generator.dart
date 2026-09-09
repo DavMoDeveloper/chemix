@@ -58,7 +58,7 @@ class QuizGenerator {
     required List<CompoundItem> compounds,
     QuizMode mode = QuizMode.mixed,
     Set<String> allowedMasteryKeys = const {},
-    int total = 10,
+    int? total = 10,
     Random? random,
   }) {
     final rnd = random ?? Random();
@@ -80,7 +80,9 @@ class QuizGenerator {
         questions.addAll(_compoundQuestions(compounds, rnd));
         if (allowedMasteryKeys.isNotEmpty) {
           questions.removeWhere(
-            (question) => !allowedMasteryKeys.contains(question.masteryKey),
+            (question) => !question.masteryKeys.any(
+              allowedMasteryKeys.contains,
+            ),
           );
         }
         break;
@@ -91,6 +93,15 @@ class QuizGenerator {
     }
 
     questions.shuffle(rnd);
+
+    if (total == null) {
+      return List.unmodifiable(questions);
+    }
+
+    if (total <= 0) {
+      return const [];
+    }
+
     return questions.take(total).toList();
   }
 
@@ -384,6 +395,7 @@ class QuizGenerator {
 
     return Question(
       itemId: element.id,
+      itemIds: [element.id, partner.id],
       itemType: 'element',
       questionType: 'shared_category',
       prompt: '¿Qué categoría comparten ${element.name} y ${partner.name}?',
