@@ -2,12 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/formatters/chemical_formula_formatter.dart';
 import '../../compounds/data/compounds_repository.dart';
 import '../../elements/data/elements_repository.dart';
 import '../bloc/quiz_bloc.dart';
 import '../bloc/quiz_event.dart';
 import '../bloc/quiz_state.dart';
 import '../domain/quiz_generator.dart';
+import 'answer_feedback.dart';
+import 'learning_summary_content.dart';
+import 'question_image.dart';
+import 'quiz_load_failure_view.dart';
+import 'quiz_option_button.dart';
 
 class QuizPage extends StatefulWidget {
   final bool isReviewMode;
@@ -66,6 +72,7 @@ class _QuizPageState extends State<QuizPage> {
     _exitDialogOpen = false;
 
     if (shouldExit == true && mounted) {
+      context.read<QuizBloc>().add(QuizAbandoned());
       context.go('/learn');
     }
   }
@@ -185,6 +192,22 @@ class _QuizPageState extends State<QuizPage> {
                 );
               }
 
+              if (state is QuizLoadFailure) {
+                return QuizLoadFailureView(
+                  message: state.message,
+                  onRetry: () {
+                    if (widget.isReviewMode) {
+                      context.read<QuizBloc>().add(ReviewQuizStarted());
+                    } else {
+                      context.read<QuizBloc>().add(
+                            QuizStarted(mode: widget.mode),
+                          );
+                    }
+                  },
+                  onBack: () => context.go('/learn'),
+                );
+              }
+
               if (state is QuizInProgress) {
                 return _QuizBody(state: state);
               }
@@ -197,6 +220,11 @@ class _QuizPageState extends State<QuizPage> {
                       extra: {
                         'score': state.score,
                         'total': state.total,
+                        'mode': widget.isReviewMode
+                            ? QuizMode.reviewDue.name
+                            : widget.mode.name,
+                        'reinforcedTopics': state.reinforcedTopics,
+                        'pendingTopics': state.pendingTopics,
                       },
                     );
                   }
@@ -233,9 +261,14 @@ class _QuizBody extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                LinearProgressIndicator(
-                  value: (state.index + 1) / state.questions.length,
-                  borderRadius: BorderRadius.circular(8),
+                Semantics(
+                  label: 'Progreso del quiz',
+                  value:
+                      'Pregunta ${state.index + 1} de ${state.questions.length}',
+                  child: LinearProgressIndicator(
+                    value: (state.index + 1) / state.questions.length,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -243,11 +276,21 @@ class _QuizBody extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 12),
-                Text(q.prompt, style: Theme.of(context).textTheme.titleMedium),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    q.prompt,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                QuestionImage(
+                  assetPath: q.imageAsset,
+                  prompt: q.prompt,
+                ),
                 if (hasAnswered)
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
-                    child: _AnswerFeedback(
+                    child: AnswerFeedback(
                       isCorrect: isCorrect,
                       selectedAnswer: q.options[state.selected!],
                       correctAnswer: q.correctAnswer,
@@ -261,34 +304,15 @@ class _QuizBody extends StatelessWidget {
 
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _optionColor(
-                            context: context,
-                            isSelected: isSelected,
-                            isCorrect: isCorrectOption,
-                            hasAnswered: hasAnswered,
-                          ),
-                          foregroundColor: hasAnswered
-                              ? Colors.white
-                              : Theme.of(context).colorScheme.onPrimary,
-                          disabledBackgroundColor: _optionColor(
-                            context: context,
-                            isSelected: isSelected,
-                            isCorrect: isCorrectOption,
-                            hasAnswered: hasAnswered,
-                          ),
-                          disabledForegroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                        onPressed: hasAnswered
-                            ? null
-                            : () =>
-                                context.read<QuizBloc>().add(AnswerSelected(i)),
-                        child: Text(q.options[i], textAlign: TextAlign.center),
-                      ),
+                    child: QuizOptionButton(
+                      text: q.options[i],
+                      index: i,
+                      total: q.options.length,
+                      hasAnswered: hasAnswered,
+                      isSelected: isSelected,
+                      isCorrect: isCorrectOption,
+                      onPressed: () =>
+                          context.read<QuizBloc>().add(AnswerSelected(i)),
                     ),
                   );
                 }),
@@ -299,6 +323,7 @@ class _QuizBody extends StatelessWidget {
                   _LearnCard(
                     questionItemId: q.itemId,
                     itemType: q.itemType,
+                    questionType: q.questionType,
                   ),
                 ],
                 const Spacer(),
@@ -308,6 +333,9 @@ class _QuizBody extends StatelessWidget {
                   child: SizedBox(
                     width: double.infinity,
                     child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
                       onPressed: hasAnswered
                           ? () => context.read<QuizBloc>().add(NextQuestion())
                           : null,
@@ -322,89 +350,17 @@ class _QuizBody extends StatelessWidget {
       ],
     );
   }
-
-  Color _optionColor({
-    required BuildContext context,
-    required bool isSelected,
-    required bool isCorrect,
-    required bool hasAnswered,
-  }) {
-    if (!hasAnswered) return Theme.of(context).colorScheme.primary;
-    if (isSelected && isCorrect) return Colors.green;
-    if (isSelected && !isCorrect) return Colors.red;
-    if (!isSelected && isCorrect) return Colors.green.shade300;
-    return Colors.grey;
-  }
-}
-
-class _AnswerFeedback extends StatelessWidget {
-  final bool isCorrect;
-  final String selectedAnswer;
-  final String correctAnswer;
-  final String explanation;
-
-  const _AnswerFeedback({
-    required this.isCorrect,
-    required this.selectedAnswer,
-    required this.correctAnswer,
-    required this.explanation,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isCorrect ? Colors.green : Colors.red;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: color.withAlpha(24),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withAlpha(110)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  isCorrect
-                      ? Icons.check_circle_outline
-                      : Icons.cancel_outlined,
-                  color: color,
-                  size: 18,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  isCorrect ? 'Correcto' : 'Incorrecto',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: color,
-                  ),
-                ),
-              ],
-            ),
-            if (!isCorrect) ...[
-              const SizedBox(height: 8),
-              Text('Tu respuesta: $selectedAnswer'),
-              Text('Respuesta correcta: $correctAnswer'),
-            ],
-            const SizedBox(height: 8),
-            Text(explanation),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _LearnCard extends StatelessWidget {
   final String questionItemId;
   final String itemType;
+  final String questionType;
 
   const _LearnCard({
     required this.questionItemId,
     required this.itemType,
+    required this.questionType,
   });
 
   @override
@@ -417,13 +373,15 @@ class _LearnCard extends StatelessWidget {
           final compound = snapshot.data;
           if (compound == null) return const SizedBox.shrink();
           return _LearningSummary(
-            title: 'Aprende: ${compound.name} (${compound.formula})',
-            lines: [
-              compound.summary,
-              'Tipo: ${compound.category}',
-              'Usos: ${compound.uses.join(', ')}',
-              'Seguridad: ${compound.safety}',
-            ],
+            title: 'Aprende: ${compound.name} '
+                '(${ChemicalFormulaFormatter.format(compound.formula)})',
+            lines: LearningSummaryContent.forCompound(
+              questionType: questionType,
+              summary: compound.summary,
+              category: compound.category,
+              uses: compound.uses,
+              safety: compound.safety,
+            ),
           );
         },
       );
@@ -443,12 +401,13 @@ class _LearnCard extends StatelessWidget {
 
           return _LearningSummary(
             title: 'Aprende: ${element.name} (${element.symbol})',
-            lines: [
-              element.summary,
-              'Categoría: ${element.category}',
-              'Usos: ${element.uses.join(', ')}',
-              'Dato curioso: ${element.funFact}',
-            ],
+            lines: LearningSummaryContent.forElement(
+              questionType: questionType,
+              summary: element.summary,
+              category: element.category,
+              uses: element.uses,
+              funFact: element.funFact,
+            ),
           );
         },
       );

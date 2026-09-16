@@ -115,4 +115,34 @@ class CuratedQuestionValidator {
 
     return errors;
   }
+
+  static List<String> validateReferences(
+    Iterable<CuratedQuestion> questions, {
+    required Set<String> elementIds,
+    required Set<String> compoundIds,
+  }) {
+    final errors = <String>[];
+
+    for (final question in questions) {
+      final knownIds = switch (question.itemType) {
+        'element' => elementIds,
+        'compound' => compoundIds,
+        _ => null,
+      };
+
+      if (knownIds == null) continue;
+
+      final displayId = question.id.isEmpty ? '[sin id]' : question.id;
+
+      for (final itemId in question.itemIds) {
+        if (!knownIds.contains(itemId)) {
+          errors.add(
+            '$displayId: itemId ${question.itemType} desconocido: "$itemId".',
+          );
+        }
+      }
+    }
+
+    return errors;
+  }
 }

@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../quiz/domain/question.dart';
+import '../domain/quiz_topic_labels.dart';
 
 class MasteryItem {
   final String key;
@@ -474,7 +475,7 @@ class ProgressRepository {
           list.length;
       return TopicProgress(
         key: entry.key,
-        label: _topicLabel(entry.key),
+        label: QuizTopicLabels.labelFor(entry.key),
         total: list.length,
         due: list.where((item) => item.isDue).length,
         mastery: mastery,
@@ -493,49 +494,6 @@ class ProgressRepository {
         .toSet();
     uniqueMastered.addAll(legacyCorrectIds);
     return (uniqueMastered.length / 118).clamp(0.0, 1.0).toDouble();
-  }
-
-  String _topicLabel(String key) {
-    switch (key) {
-      case 'element:symbol_to_name':
-        return 'Símbolo a nombre';
-      case 'element:name_to_symbol':
-        return 'Nombre a símbolo';
-      case 'element:atomic_number':
-        return 'Número atómico';
-      case 'element:category':
-        return 'Categorías de elementos';
-      case 'compound:formula_to_name':
-        return 'Fórmula a compuesto';
-      case 'compound:name_to_formula':
-        return 'Compuesto a fórmula';
-      case 'compound:compound_category':
-        return 'Tipos de compuestos';
-      case 'compound:safety':
-        return 'Seguridad química';
-      case 'element:atomic_number_to_element':
-        return 'Número atómico a elemento';
-      case 'element:category_to_element':
-        return 'Categoría a elemento';
-      case 'element:shared_category':
-        return 'Categoría compartida';
-      case 'element:use_to_element':
-        return 'Uso a elemento';
-      case 'element:curated_symbol':
-        return 'Símbolos de elementos';
-      case 'element:curated_atomic_number':
-        return 'Número atómico a elemento';
-      case 'element:curated_shared_category':
-        return 'Categoría compartida';
-      case 'element:curated_category_identification':
-        return 'Identificación de categorías';
-      case 'concept:curated_formula':
-        return 'Fórmulas de compuestos';
-      case 'concept:safety_pictogram':
-        return 'Pictogramas de seguridad';
-      default:
-        return key;
-    }
   }
 
   Set<String> _stringSet(Object? value) {

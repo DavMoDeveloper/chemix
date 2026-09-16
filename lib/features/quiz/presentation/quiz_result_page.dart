@@ -1,11 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../domain/quiz_generator.dart';
+
+String repeatLocationForQuizMode(QuizMode mode) {
+  if (mode == QuizMode.reviewDue) return '/quiz/review';
+  return '/quiz?mode=${mode.name}';
+}
+
 class QuizResultPage extends StatefulWidget {
   final int score;
   final int total;
+  final QuizMode mode;
+  final List<String> reinforcedTopics;
+  final List<String> pendingTopics;
 
-  const QuizResultPage({super.key, required this.score, required this.total});
+  const QuizResultPage({
+    super.key,
+    required this.score,
+    required this.total,
+    this.mode = QuizMode.mixed,
+    this.reinforcedTopics = const [],
+    this.pendingTopics = const [],
+  });
 
   @override
   State<QuizResultPage> createState() => _QuizResultPageState();
@@ -18,10 +35,14 @@ class _QuizResultPageState extends State<QuizResultPage>
   late final Animation<double> _scaleAnim;
   late final Animation<double> _progressAnim;
 
-  bool get perfect => widget.score == widget.total;
-  bool get great => widget.score >= (widget.total * 0.8).ceil();
+  bool get hasResults => widget.total > 0;
+  bool get perfect => hasResults && widget.score == widget.total;
+  bool get great => hasResults && widget.score >= (widget.total * 0.8).ceil();
 
-  double get percent => widget.score / widget.total;
+  double get percent {
+    if (!hasResults) return 0;
+    return (widget.score / widget.total).clamp(0.0, 1.0).toDouble();
+  }
 
   @override
   void initState() {
@@ -52,6 +73,11 @@ class _QuizResultPageState extends State<QuizResultPage>
     final colorScheme = theme.colorScheme;
 
     final (emoji, message, messageColor) = switch (true) {
+      _ when !hasResults => (
+          '📚',
+          'No hay resultados disponibles',
+          Colors.grey,
+        ),
       _ when perfect => ('🎉', '¡Perfecto! ¡Eres increíble!', Colors.amber),
       _ when great => ('🔥', '¡Muy bien! Sigue así', Colors.orange),
       _ when widget.score >= widget.total ~/ 2 => (
@@ -65,100 +91,192 @@ class _QuizResultPageState extends State<QuizResultPage>
     return Scaffold(
       appBar: AppBar(title: const Text('Resultado'), centerTitle: true),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Emoji animado
-              ScaleTransition(
-                scale: _scaleAnim.value == 0 && !(perfect || great)
-                    ? const AlwaysStoppedAnimation(1.0)
-                    : _scaleAnim,
-                child: Text(emoji, style: const TextStyle(fontSize: 72)),
-              ),
-              const SizedBox(height: 24),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final minimumHeight = (constraints.maxHeight - 48)
+                .clamp(0.0, double.infinity)
+                .toDouble();
 
-              // Indicador circular de progreso
-              SizedBox(
-                width: 140,
-                height: 140,
-                child: AnimatedBuilder(
-                  animation: _progressAnim,
-                  builder: (context, _) {
-                    return Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        CircularProgressIndicator(
-                          value: percent * _progressAnim.value,
-                          strokeWidth: 10,
-                          backgroundColor: colorScheme.surfaceContainerHighest,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            perfect
-                                ? Colors.amber
-                                : great
-                                    ? Colors.orange
-                                    : colorScheme.primary,
-                          ),
-                        ),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '${widget.score}/${widget.total}',
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: minimumHeight),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Emoji animado
+                    ScaleTransition(
+                      scale: _scaleAnim.value == 0 && !(perfect || great)
+                          ? const AlwaysStoppedAnimation(1.0)
+                          : _scaleAnim,
+                      child: Text(emoji, style: const TextStyle(fontSize: 72)),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Indicador circular de progreso
+                    SizedBox(
+                      width: 140,
+                      height: 140,
+                      child: AnimatedBuilder(
+                        animation: _progressAnim,
+                        builder: (context, _) {
+                          return Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              CircularProgressIndicator(
+                                value: percent * _progressAnim.value,
+                                strokeWidth: 10,
+                                backgroundColor:
+                                    colorScheme.surfaceContainerHighest,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  perfect
+                                      ? Colors.amber
+                                      : great
+                                          ? Colors.orange
+                                          : colorScheme.primary,
+                                ),
                               ),
-                            ),
-                            Text(
-                              '${(percent * 100).toStringAsFixed(0)}%',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ],
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    '${widget.score}/${widget.total}',
+                                    style:
+                                        theme.textTheme.headlineSmall?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${(percent * 100).toStringAsFixed(0)}%',
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Mensaje
+                    Text(
+                      message,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: messageColor,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 40),
+
+                    if (widget.reinforcedTopics.isNotEmpty ||
+                        widget.pendingTopics.isNotEmpty) ...[
+                      _SessionSummaryCard(
+                        reinforcedTopics: widget.reinforcedTopics,
+                        pendingTopics: widget.pendingTopics,
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+
+                    // Botones
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () => context.go(
+                          repeatLocationForQuizMode(widget.mode),
                         ),
-                      ],
-                    );
-                  },
+                        icon: const Icon(Icons.replay),
+                        label: const Text('Repetir quiz'),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => context.go('/quiz/review'),
+                        icon: const Icon(Icons.menu_book_outlined),
+                        label: const Text('Repasar temas pendientes'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: () => context.go('/'),
+                      child: const Text('Volver al inicio'),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 24),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
 
-              // Mensaje
-              Text(
-                message,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: messageColor,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 40),
+class _SessionSummaryCard extends StatelessWidget {
+  final List<String> reinforcedTopics;
+  final List<String> pendingTopics;
 
-              // Botones
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => context.go('/learn'),
-                  icon: const Icon(Icons.replay),
-                  label: const Text('Repetir quiz'),
-                ),
-              ),
+  const _SessionSummaryCard({
+    required this.reinforcedTopics,
+    required this.pendingTopics,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Resumen de aprendizaje',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            if (reinforcedTopics.isNotEmpty) ...[
               const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => context.go('/quiz/review'),
-                  icon: const Icon(Icons.menu_book_outlined),
-                  label: const Text('Repasar errores'),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () => context.go('/'),
-                child: const Text('Volver al inicio'),
+              const Text('Temas reforzados'),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final topic in reinforcedTopics)
+                    Chip(
+                      avatar: const Icon(Icons.check_circle_outline, size: 18),
+                      label: Text(topic),
+                    ),
+                ],
               ),
             ],
-          ),
+            if (pendingTopics.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Text('Temas pendientes'),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final topic in pendingTopics)
+                    Chip(
+                      avatar: Icon(
+                        Icons.history_edu_outlined,
+                        size: 18,
+                        color: colorScheme.error,
+                      ),
+                      label: Text(topic),
+                    ),
+                ],
+              ),
+            ],
+          ],
         ),
       ),
     );

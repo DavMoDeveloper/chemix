@@ -3,7 +3,7 @@
         "id":  "water",
         "name":  "Agua",
         "formula":  "H2O",
-        "category":  "Compuesto inorganico",
+        "category":  "Compuesto inorgánico",
         "state":  "Líquido",
         "summary":  "El agua es una molécula formada por dos átomos de hidrógeno y uno de oxígeno. Es esencial para los seres vivos y participa en una enorme cantidad de reacciones químicas.",
         "uses":  [
@@ -29,7 +29,7 @@
                      "extintores",
                      "refrigeración como hielo seco y control de atmósferas en invernaderos"
                  ],
-        "safety":  "En concentraciónes altas desplaza el oxígeno y puede causar asfixia.",
+        "safety":  "En concentraciones altas desplaza el oxígeno y puede causar asfixia.",
         "molarMass":  44.01,
         "molarMassUnit":  "g/mol"
     },

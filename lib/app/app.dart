@@ -8,6 +8,7 @@ import '../features/compounds/bloc/compounds_bloc.dart';
 import '../features/compounds/bloc/compounds_event.dart';
 import '../features/compounds/data/compounds_repository.dart';
 import '../features/quiz/data/curated_question_repository.dart';
+import '../features/quiz/data/quiz_pedagogy_analytics.dart';
 
 // Elements
 import '../features/elements/data/elements_repository.dart';
@@ -114,6 +115,9 @@ class _MyAppState extends State<MyApp> {
               progressBloc: ctx.read<ProgressBloc>(),
               progressRepo: ctx.read<ProgressRepository>(),
               reviewService: ctx.read<ReviewService>(),
+              pedagogyAnalytics: QuizPedagogyAnalytics(
+                analytics: _analytics,
+              ),
             ),
           ),
         ],

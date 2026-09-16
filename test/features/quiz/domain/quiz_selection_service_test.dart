@@ -210,6 +210,52 @@ void main() {
 
       expect(selected, isEmpty);
     });
+
+    test('prioriza objetivos débiles sin ocupar más de la mitad del quiz', () {
+      final generated = _questions(
+        count: 12,
+        source: 'generated',
+      );
+      final priorityKeys =
+          generated.take(8).map((question) => question.masteryKey).toSet();
+
+      final selected = QuizSelectionService.select(
+        generatedQuestions: generated,
+        curatedQuestions: const [],
+        total: 6,
+        priorityMasteryKeys: priorityKeys,
+        random: Random(42),
+      );
+
+      final prioritized = selected.where(
+        (question) => question.masteryKeys.any(priorityKeys.contains),
+      );
+
+      expect(selected, hasLength(6));
+      expect(prioritized, hasLength(3));
+    });
+
+    test('completa el quiz con prioritarias si no existen alternativas', () {
+      final generated = _questions(
+        count: 6,
+        source: 'generated',
+      );
+
+      final selected = QuizSelectionService.select(
+        generatedQuestions: generated,
+        curatedQuestions: const [],
+        total: 6,
+        priorityMasteryKeys:
+            generated.map((question) => question.masteryKey).toSet(),
+        random: Random(42),
+      );
+
+      expect(selected, hasLength(6));
+      expect(
+        selected.map((question) => question.stableId).toSet(),
+        hasLength(6),
+      );
+    });
   });
 
   test('distribuye diez preguntas en 4 básicas, 4 intermedias y 2 avanzadas',

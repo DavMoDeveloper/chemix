@@ -19,6 +19,15 @@ class QuizLocked extends QuizState {
   List<Object?> get props => [reason, showPremiumAction];
 }
 
+class QuizLoadFailure extends QuizState {
+  final String message;
+
+  QuizLoadFailure(this.message);
+
+  @override
+  List<Object?> get props => [message];
+}
+
 class QuizInProgress extends QuizState {
   final int index;
   final List<Question> questions;
@@ -60,9 +69,21 @@ class QuizInProgress extends QuizState {
 class QuizCompleted extends QuizState {
   final int score;
   final int total;
+  final List<String> reinforcedTopics;
+  final List<String> pendingTopics;
 
-  QuizCompleted({required this.score, required this.total});
+  QuizCompleted({
+    required this.score,
+    required this.total,
+    this.reinforcedTopics = const [],
+    this.pendingTopics = const [],
+  });
 
   @override
-  List<Object?> get props => [score, total];
+  List<Object?> get props => [
+        score,
+        total,
+        reinforcedTopics,
+        pendingTopics,
+      ];
 }

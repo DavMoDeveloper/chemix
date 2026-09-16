@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../../core/formatters/chemical_formula_formatter.dart';
 import '../../compounds/data/compounds_repository.dart';
 import '../../elements/data/elements_repository.dart';
 import '../domain/question.dart';
@@ -412,6 +413,7 @@ class QuizGenerator {
     Random rnd,
   ) {
     final correct = compound.name;
+    final displayFormula = ChemicalFormulaFormatter.format(compound.formula);
     final wrongs = DistractorGenerator.pickRelatedCompounds(
       compound,
       all,
@@ -424,11 +426,11 @@ class QuizGenerator {
       itemId: compound.id,
       itemType: 'compound',
       questionType: 'formula_to_name',
-      prompt: '¿Qué compuesto tiene la fórmula ${compound.formula}?',
+      prompt: '¿Qué compuesto tiene la fórmula $displayFormula?',
       options: options,
       correctIndex: options.indexOf(correct),
       explanation:
-          '${compound.formula} corresponde a ${compound.name}. ${compound.summary}',
+          '$displayFormula corresponde a ${compound.name}. ${compound.summary}',
     );
   }
 
@@ -437,13 +439,13 @@ class QuizGenerator {
     List<CompoundItem> all,
     Random rnd,
   ) {
-    final correct = compound.formula;
+    final correct = ChemicalFormulaFormatter.format(compound.formula);
     final wrongs = DistractorGenerator.pickRelatedCompounds(
       compound,
       all,
       rnd,
       count: 3,
-    ).map((item) => item.formula).toList();
+    ).map((item) => ChemicalFormulaFormatter.format(item.formula)).toList();
     final options = [...wrongs, correct]..shuffle(rnd);
 
     return Question(
@@ -454,7 +456,7 @@ class QuizGenerator {
       options: options,
       correctIndex: options.indexOf(correct),
       explanation:
-          'La fórmula de ${compound.name} es ${compound.formula}. Su masa molar es ${compound.formattedMolarMass}.',
+          'La fórmula de ${compound.name} es $correct. Su masa molar es ${compound.formattedMolarMass}.',
     );
   }
 
@@ -512,7 +514,8 @@ class QuizGenerator {
       prompt: '¿Qué precaución se asocia mejor con ${compound.name}?',
       options: options,
       correctIndex: options.indexOf(correct),
-      explanation: 'Seguridad para ${compound.name}: $correct',
+      explanation:
+          'Antes de manipular ${compound.name}, consulta su ficha de datos de seguridad y aplica las medidas indicadas de ventilación, protección y almacenamiento.',
     );
   }
 

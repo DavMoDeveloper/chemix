@@ -203,6 +203,55 @@ void main() {
         contains('imageAsset debe ser una ruta dentro de assets.'),
       );
     });
+
+    test('detecta referencias desconocidas de elementos y compuestos', () {
+      final elementJson = _validQuestionJson();
+      elementJson['id'] = 'invalid-element-reference';
+      elementJson['itemIds'] = ['Xx'];
+
+      final compoundJson = _validQuestionJson();
+      compoundJson['id'] = 'invalid-compound-reference';
+      compoundJson['itemType'] = 'compound';
+      compoundJson['itemIds'] = ['unknown-compound'];
+
+      final errors = CuratedQuestionValidator.validateReferences(
+        [
+          CuratedQuestion.fromJson(elementJson),
+          CuratedQuestion.fromJson(compoundJson),
+        ],
+        elementIds: {'Na'},
+        compoundIds: {'water'},
+      );
+
+      expect(
+        errors,
+        contains(
+          'invalid-element-reference: itemId element desconocido: "Xx".',
+        ),
+      );
+      expect(
+        errors,
+        contains(
+          'invalid-compound-reference: itemId compound desconocido: '
+          '"unknown-compound".',
+        ),
+      );
+    });
+
+    test('ignora referencias propias de preguntas conceptuales', () {
+      final json = _validQuestionJson();
+      json['id'] = 'safety-question';
+      json['itemType'] = 'concept';
+      json['itemIds'] = ['ghs-oxidizer'];
+
+      final errors = CuratedQuestionValidator.validateReferences(
+        [CuratedQuestion.fromJson(json)],
+        elementIds: const {},
+        compoundIds: const {},
+      );
+
+      expect(errors, isEmpty);
+    });
   });
 }
 

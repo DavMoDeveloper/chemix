@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart';
@@ -14,8 +16,10 @@ import '../domain/quiz_generator.dart';
 import 'quiz_event.dart';
 import 'quiz_state.dart';
 import '../data/curated_question_repository.dart';
+import '../data/quiz_pedagogy_analytics.dart';
 import '../domain/question.dart';
 import '../domain/quiz_selection_service.dart';
+import '../domain/quiz_session_summary.dart';
 
 class QuizBloc extends Bloc<QuizEvent, QuizState> {
   static const int premiumNudgeThreshold = 3;
@@ -31,8 +35,11 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
   final ProgressBloc progressBloc;
   final ProgressRepository progressRepo;
   final ReviewService reviewService;
+  final QuizPedagogyAnalytics pedagogyAnalytics;
 
   bool _isReviewMode = false;
+  QuizMode _activeMode = QuizMode.mixed;
+  DateTime? _sessionStartedAt;
   final Set<String> _reviewSolvedKeys = {};
 
   final CuratedQuestionRepository curatedQuestionRepo;
@@ -45,12 +52,14 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
     required this.progressRepo,
     required this.reviewService,
     required this.curatedQuestionRepo,
+    required this.pedagogyAnalytics,
   }) : super(QuizInitial()) {
     on<QuizStarted>(_onStarted);
     on<ReviewQuizStarted>(_onReviewStarted);
     on<AnswerSelected>(_onAnswer);
     on<NextQuestion>(_onNext);
     on<QuizFinished>(_onFinished);
+    on<QuizAbandoned>(_onAbandoned);
   }
 
   Future<List<Question>> _loadCuratedQuestions(
@@ -97,12 +106,30 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
     ReviewQuizStarted event,
     Emitter<QuizState> emit,
   ) async {
+    try {
+      await _startReview(event, emit);
+    } catch (error, stackTrace) {
+      _logLoadFailure('repaso', error, stackTrace);
+      emit(QuizLoadFailure(
+        'No se pudo cargar el repaso. Inténtalo nuevamente.',
+      ));
+    }
+  }
+
+  Future<void> _startReview(
+    ReviewQuizStarted event,
+    Emitter<QuizState> emit,
+  ) async {
     _isReviewMode = true;
+    _activeMode = QuizMode.reviewDue;
+    _sessionStartedAt = null;
     _reviewSolvedKeys.clear();
 
-    final wrongKeys = await reviewService.getWrongMasteryKeys();
-    final dueKeys = await progressRepo.dueMasteryKeys();
-    final targetKeys = {...wrongKeys, ...dueKeys};
+    final targetKeys = event.targetMasteryKeys ??
+        {
+          ...await reviewService.getWrongMasteryKeys(),
+          ...await progressRepo.dueMasteryKeys(),
+        };
 
     if (targetKeys.isEmpty) {
       emit(QuizLocked('Aún no tienes repasos pendientes.'));
@@ -136,24 +163,43 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
       return;
     }
 
+    _beginSession(questions);
     emit(QuizInProgress(index: 0, questions: questions, correctCount: 0));
   }
 
   Future<void> _onStarted(QuizStarted event, Emitter<QuizState> emit) async {
+    try {
+      await _startQuiz(event, emit);
+    } catch (error, stackTrace) {
+      _logLoadFailure('quiz', error, stackTrace);
+      emit(QuizLoadFailure(
+        'No se pudo cargar el quiz. Inténtalo nuevamente.',
+      ));
+    }
+  }
+
+  Future<void> _startQuiz(
+    QuizStarted event,
+    Emitter<QuizState> emit,
+  ) async {
     _isReviewMode = false;
+    _activeMode = event.mode;
+    _sessionStartedAt = null;
     _reviewSolvedKeys.clear();
     final isPremium = premiumBloc.state is PremiumActive;
+    SharedPreferences? freeQuizPreferences;
+    _FreeQuizQuota? freeQuizQuota;
 
     if (!isPremium) {
-      final prefs = await SharedPreferences.getInstance();
-      final quota = await _reserveFreeQuizQuota(prefs);
-      if (!quota.allowed) {
+      freeQuizPreferences = await SharedPreferences.getInstance();
+      freeQuizQuota = _checkFreeQuizQuota(freeQuizPreferences);
+      if (!freeQuizQuota.allowed) {
         final diff = _timeUntilTomorrow();
         final h = diff.inHours;
         final m = diff.inMinutes % 60;
         emit(QuizLocked(
-          'Limite diario alcanzado.\n'
-          'Hoy usaste ${quota.limit}/${quota.limit} quizzes gratis.\n'
+          'Límite diario alcanzado.\n'
+          'Hoy usaste ${freeQuizQuota.limit}/${freeQuizQuota.limit} quizzes gratis.\n'
           'Vuelve en ${h}h ${m}min.\n'
           'O hazte Premium para quizzes ilimitados.',
           showPremiumAction: true,
@@ -174,20 +220,59 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
     final curatedQuestions = await _loadCuratedQuestions(
       event.mode,
     );
+    final priorityMasteryKeys = await _loadPriorityMasteryKeys();
 
     final questions = QuizSelectionService.select(
       generatedQuestions: generatedQuestions,
       curatedQuestions: curatedQuestions,
       total: 10,
       maxCurated: 3,
+      priorityMasteryKeys: priorityMasteryKeys,
     );
 
+    if (questions.isEmpty) {
+      emit(QuizLocked('No hay preguntas disponibles para este quiz.'));
+      return;
+    }
+
+    if (freeQuizPreferences != null && freeQuizQuota != null) {
+      await _commitFreeQuizQuota(freeQuizPreferences, freeQuizQuota);
+    }
+
+    _beginSession(questions);
     emit(QuizInProgress(
       index: 0,
       questions: questions,
       correctCount: 0,
       wrongCount: 0,
     ));
+  }
+
+  void _logLoadFailure(
+    String source,
+    Object error,
+    StackTrace stackTrace,
+  ) {
+    debugPrint('No se pudo cargar el $source: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
+
+  Future<Set<String>> _loadPriorityMasteryKeys() async {
+    final keys = <String>{};
+
+    try {
+      keys.addAll(await reviewService.getWrongMasteryKeys());
+    } catch (error) {
+      debugPrint('No se pudieron cargar los errores prioritarios: $error');
+    }
+
+    try {
+      keys.addAll(await progressRepo.dueMasteryKeys());
+    } catch (error) {
+      debugPrint('No se pudieron cargar los repasos prioritarios: $error');
+    }
+
+    return keys;
   }
 
   Future<void> _onAnswer(
@@ -199,6 +284,14 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
 
     final question = s.current;
     final wasCorrect = e.index == question.correctIndex;
+
+    unawaited(
+      pedagogyAnalytics.logAnswer(
+        question: question,
+        mode: _activeMode,
+        isCorrect: wasCorrect,
+      ),
+    );
 
     if (!wasCorrect) {
       await reviewService.addWrongQuestion(question, e.index);
@@ -269,30 +362,87 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
       await reviewService.removeMany(_reviewSolvedKeys);
     }
 
-    emit(QuizCompleted(score: s.correctCount, total: s.questions.length));
+    final duration = _sessionDuration;
+    _sessionStartedAt = null;
+    unawaited(
+      pedagogyAnalytics.logSessionCompleted(
+        mode: _activeMode,
+        questions: s.questions,
+        score: s.correctCount,
+        duration: duration,
+      ),
+    );
+
+    final summary = QuizSessionSummary.fromAnswers(s.answers);
+    emit(QuizCompleted(
+      score: s.correctCount,
+      total: s.questions.length,
+      reinforcedTopics: summary.reinforcedTopics,
+      pendingTopics: summary.pendingTopics,
+    ));
   }
 
-  Future<_FreeQuizQuota> _reserveFreeQuizQuota(SharedPreferences prefs) async {
+  void _onAbandoned(QuizAbandoned event, Emitter<QuizState> emit) {
+    final current = state;
+    if (current is! QuizInProgress || _sessionStartedAt == null) return;
+
+    final duration = _sessionDuration;
+    _sessionStartedAt = null;
+    unawaited(
+      pedagogyAnalytics.logSessionAbandoned(
+        mode: _activeMode,
+        total: current.questions.length,
+        answeredCount: current.answers.length,
+        duration: duration,
+      ),
+    );
+  }
+
+  void _beginSession(List<Question> questions) {
+    _sessionStartedAt = DateTime.now();
+    unawaited(
+      pedagogyAnalytics.logSessionStarted(
+        mode: _activeMode,
+        questions: questions,
+      ),
+    );
+  }
+
+  Duration get _sessionDuration {
+    final startedAt = _sessionStartedAt;
+    if (startedAt == null) return Duration.zero;
+    return DateTime.now().difference(startedAt);
+  }
+
+  _FreeQuizQuota _checkFreeQuizQuota(SharedPreferences prefs) {
     final today = _dateKey(DateTime.now());
     final firstQuizDate = prefs.getString(_firstQuizDateKey) ?? today;
     final storedDate = prefs.getString(_dailyQuizDateKey);
-
-    if (!prefs.containsKey(_firstQuizDateKey)) {
-      await prefs.setString(_firstQuizDateKey, today);
-    }
 
     final limit =
         firstQuizDate == today ? firstDayFreeQuizLimit : dailyFreeQuizLimit;
     final currentCount =
         storedDate == today ? prefs.getInt(_dailyQuizCountKey) ?? 0 : 0;
 
-    if (currentCount >= limit) {
-      return _FreeQuizQuota(allowed: false, limit: limit);
+    return _FreeQuizQuota(
+      allowed: currentCount < limit,
+      limit: limit,
+      date: today,
+      nextCount: currentCount + 1,
+      shouldSetFirstQuizDate: !prefs.containsKey(_firstQuizDateKey),
+    );
+  }
+
+  Future<void> _commitFreeQuizQuota(
+    SharedPreferences prefs,
+    _FreeQuizQuota quota,
+  ) async {
+    if (quota.shouldSetFirstQuizDate) {
+      await prefs.setString(_firstQuizDateKey, quota.date);
     }
 
-    await prefs.setString(_dailyQuizDateKey, today);
-    await prefs.setInt(_dailyQuizCountKey, currentCount + 1);
-    return _FreeQuizQuota(allowed: true, limit: limit);
+    await prefs.setString(_dailyQuizDateKey, quota.date);
+    await prefs.setInt(_dailyQuizCountKey, quota.nextCount);
   }
 
   Duration _timeUntilTomorrow() {
@@ -312,9 +462,15 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
 class _FreeQuizQuota {
   final bool allowed;
   final int limit;
+  final String date;
+  final int nextCount;
+  final bool shouldSetFirstQuizDate;
 
   const _FreeQuizQuota({
     required this.allowed,
     required this.limit,
+    required this.date,
+    required this.nextCount,
+    required this.shouldSetFirstQuizDate,
   });
 }

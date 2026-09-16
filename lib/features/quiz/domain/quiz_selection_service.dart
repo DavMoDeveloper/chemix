@@ -10,6 +10,8 @@ class QuizSelectionService {
     required List<Question> curatedQuestions,
     int total = 10,
     int maxCurated = 3,
+    Set<String> priorityMasteryKeys = const {},
+    int? maxPrioritized,
     Random? random,
   }) {
     if (total <= 0) {
@@ -17,8 +19,16 @@ class QuizSelectionService {
     }
 
     final rng = random ?? Random();
-    final generated = [...generatedQuestions]..shuffle(rng);
-    final curated = [...curatedQuestions]..shuffle(rng);
+    final generated = _prioritizedFirst(
+      generatedQuestions,
+      priorityMasteryKeys,
+      rng,
+    );
+    final curated = _prioritizedFirst(
+      curatedQuestions,
+      priorityMasteryKeys,
+      rng,
+    );
 
     final selected = <Question>[];
     final selectedIds = <String>{};
@@ -31,12 +41,16 @@ class QuizSelectionService {
 
     final targets = _difficultyTargets(total);
     final curatedLimit = maxCurated.clamp(0, total).toInt();
+    final priorityLimit =
+        (maxPrioritized ?? total ~/ 2).clamp(0, total).toInt();
     var curatedCount = 0;
+    var prioritizedCount = 0;
 
     bool tryAdd(
       Question question, {
       bool enforceDifficultyTarget = false,
       bool enforceCuratedLimit = false,
+      bool enforcePriorityLimit = true,
     }) {
       if (selected.length >= total) {
         return false;
@@ -44,6 +58,7 @@ class QuizSelectionService {
 
       final normalizedPrompt = _normalizePrompt(question.prompt);
       final difficulty = question.resolvedDifficulty;
+      final isPrioritized = _isPrioritized(question, priorityMasteryKeys);
 
       if (selectedIds.contains(question.stableId) ||
           selectedPrompts.contains(normalizedPrompt)) {
@@ -61,6 +76,12 @@ class QuizSelectionService {
         return false;
       }
 
+      if (enforcePriorityLimit &&
+          isPrioritized &&
+          prioritizedCount >= priorityLimit) {
+        return false;
+      }
+
       selected.add(question);
       selectedIds.add(question.stableId);
       selectedPrompts.add(normalizedPrompt);
@@ -68,6 +89,10 @@ class QuizSelectionService {
 
       if (question.source == 'curated') {
         curatedCount++;
+      }
+
+      if (isPrioritized) {
+        prioritizedCount++;
       }
 
       return true;
@@ -147,6 +172,18 @@ class QuizSelectionService {
       }
     }
 
+    // Si solo quedan preguntas prioritarias, permite superar el límite para
+    // entregar el total solicitado.
+    if (selected.length < total) {
+      for (final question in [...generated, ...curated]) {
+        if (selected.length >= total) {
+          break;
+        }
+
+        tryAdd(question, enforcePriorityLimit: false);
+      }
+    }
+
     selected.shuffle(rng);
     return List.unmodifiable(selected);
   }
@@ -176,5 +213,30 @@ class QuizSelectionService {
 
   static String _normalizePrompt(String prompt) {
     return prompt.trim().toLowerCase();
+  }
+
+  static List<Question> _prioritizedFirst(
+    List<Question> questions,
+    Set<String> priorityMasteryKeys,
+    Random random,
+  ) {
+    final shuffled = [...questions]..shuffle(random);
+    if (priorityMasteryKeys.isEmpty) return shuffled;
+
+    return [
+      ...shuffled.where(
+        (question) => _isPrioritized(question, priorityMasteryKeys),
+      ),
+      ...shuffled.where(
+        (question) => !_isPrioritized(question, priorityMasteryKeys),
+      ),
+    ];
+  }
+
+  static bool _isPrioritized(
+    Question question,
+    Set<String> priorityMasteryKeys,
+  ) {
+    return question.masteryKeys.any(priorityMasteryKeys.contains);
   }
 }

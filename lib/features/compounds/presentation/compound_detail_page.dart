@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/formatters/chemical_formula_formatter.dart';
+
 import '../data/compounds_repository.dart';
 
 class CompoundDetailPage extends StatelessWidget {
@@ -17,7 +19,8 @@ class CompoundDetailPage extends StatelessWidget {
       builder: (context, snapshot) {
         final compound = snapshot.data;
         final title = compound != null
-            ? '${compound.name} (${compound.formula})'
+            ? '${compound.name} '
+                '(${ChemicalFormulaFormatter.format(compound.formula)})'
             : snapshot.connectionState != ConnectionState.done
                 ? 'Cargando...'
                 : 'Compuesto no encontrado';

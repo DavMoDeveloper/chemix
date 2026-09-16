@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/formatters/chemical_formula_formatter.dart';
 import 'package:go_router/go_router.dart';
 
 import '../bloc/compounds_bloc.dart';
@@ -131,7 +133,7 @@ class _CompoundsList extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: Text(
-                      compound.formula,
+                      ChemicalFormulaFormatter.format(compound.formula),
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,

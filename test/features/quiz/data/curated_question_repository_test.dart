@@ -93,16 +93,47 @@ void main() {
   });
 
   group('CuratedQuestionRepository', () {
-    test('carga las seis preguntas del asset real', () async {
+    test('carga las veintisiete preguntas del asset real', () async {
       final repository = CuratedQuestionRepository();
 
       final questions = await repository.getAll();
 
-      expect(questions, hasLength(6));
+      expect(questions, hasLength(27));
       expect(
         questions.map((question) => question.id).toSet(),
-        hasLength(6),
+        hasLength(27),
       );
+    });
+
+    test('carga todos los imageAsset del banco editorial', () async {
+      final repository = CuratedQuestionRepository();
+
+      final questions = await repository.getAll(
+        includeDisabled: true,
+      );
+      final questionsWithImages =
+          questions.where((question) => question.imageAsset != null).toList();
+
+      expect(questionsWithImages, isNotEmpty);
+
+      for (final question in questionsWithImages) {
+        final assetPath = question.imageAsset!;
+        late ByteData imageData;
+
+        try {
+          imageData = await rootBundle.load(assetPath);
+        } catch (error) {
+          fail(
+            '${question.id}: no se pudo cargar "$assetPath": $error',
+          );
+        }
+
+        expect(
+          imageData.lengthInBytes,
+          greaterThan(0),
+          reason: '${question.id}: "$assetPath" está vacío.',
+        );
+      }
     });
 
     test('filtra las preguntas por módulo', () async {
@@ -118,9 +149,9 @@ void main() {
         'compounds',
       );
 
-      expect(basics, hasLength(2));
-      expect(categories, hasLength(2));
-      expect(compounds, hasLength(2));
+      expect(basics, hasLength(9));
+      expect(categories, hasLength(9));
+      expect(compounds, hasLength(9));
     });
 
     test('filtra por módulo y dificultad', () async {
@@ -131,8 +162,76 @@ void main() {
         difficulty: 'intermediate',
       );
 
-      expect(questions, hasLength(1));
-      expect(questions.single.id, 'category-helium-neon-01');
+      expect(questions, hasLength(3));
+      expect(
+        questions.map((question) => question.id).toSet(),
+        {
+          'category-helium-neon-01',
+          'category-alkaline-earth-magnesium-01',
+          'category-metalloid-identification-01',
+        },
+      );
+    });
+
+    test('filtra preguntas avanzadas por módulo', () async {
+      final repository = CuratedQuestionRepository();
+
+      final questions = await repository.getForModule(
+        'elementCategories',
+        difficulty: 'advanced',
+      );
+
+      expect(questions, hasLength(3));
+      expect(
+        questions.map((question) => question.id).toSet(),
+        {
+          'category-halogen-electronegativity-01',
+          'category-period-3-atomic-radius-01',
+          'category-period-3-electronegativity-01',
+        },
+      );
+    });
+
+    test('filtra compuestos avanzados', () async {
+      final repository = CuratedQuestionRepository();
+
+      final questions = await repository.getForModule(
+        'compounds',
+        difficulty: 'advanced',
+      );
+
+      expect(questions, hasLength(3));
+      expect(
+        questions.map((question) => question.id).toSet(),
+        {
+          'compound-sulfuric-acid-molar-mass-01',
+          'compound-methane-combustion-stoichiometry-01',
+          'compound-ammonia-formation-stoichiometry-01',
+        },
+      );
+    });
+
+    test('mantiene tres preguntas por dificultad en cada módulo', () async {
+      final repository = CuratedQuestionRepository();
+
+      for (final module in [
+        'elementsBasics',
+        'elementCategories',
+        'compounds',
+      ]) {
+        for (final difficulty in ['basic', 'intermediate', 'advanced']) {
+          final questions = await repository.getForModule(
+            module,
+            difficulty: difficulty,
+          );
+
+          expect(
+            questions,
+            hasLength(3),
+            reason: '$module/$difficulty debe tener tres preguntas',
+          );
+        }
+      }
     });
 
     test('busca una pregunta por id', () async {

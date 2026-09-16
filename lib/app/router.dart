@@ -54,9 +54,23 @@ GoRouter buildRouter({required AnalyticsService analytics}) {
             name: 'quiz_result',
             path: 'quiz/result',
             builder: (context, state) {
-              final score = (state.extra as Map?)?['score'] as int? ?? 0;
-              final total = (state.extra as Map?)?['total'] as int? ?? 10;
-              return QuizResultPage(score: score, total: total);
+              final extra = state.extra as Map?;
+              final score = extra?['score'] as int? ?? 0;
+              final total = extra?['total'] as int? ?? 10;
+              final mode = quizModeFromName(extra?['mode'] as String?);
+              final reinforcedTopics = _stringList(
+                extra?['reinforcedTopics'],
+              );
+              final pendingTopics = _stringList(
+                extra?['pendingTopics'],
+              );
+              return QuizResultPage(
+                score: score,
+                total: total,
+                mode: mode,
+                reinforcedTopics: reinforcedTopics,
+                pendingTopics: pendingTopics,
+              );
             },
           ),
           GoRoute(
@@ -73,4 +87,9 @@ GoRouter buildRouter({required AnalyticsService analytics}) {
       ),
     ],
   );
+}
+
+List<String> _stringList(Object? value) {
+  if (value is! Iterable) return const [];
+  return value.whereType<String>().toList(growable: false);
 }

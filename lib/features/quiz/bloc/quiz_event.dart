@@ -27,11 +27,17 @@ class NextQuestion extends QuizEvent {}
 
 class QuizFinished extends QuizEvent {}
 
+class QuizAbandoned extends QuizEvent {}
+
 class ReviewQuizStarted extends QuizEvent {
   final QuizMode mode;
+  final Set<String>? targetMasteryKeys;
 
-  ReviewQuizStarted({this.mode = QuizMode.reviewDue});
+  ReviewQuizStarted({
+    this.mode = QuizMode.reviewDue,
+    this.targetMasteryKeys,
+  });
 
   @override
-  List<Object?> get props => [mode];
+  List<Object?> get props => [mode, targetMasteryKeys];
 }
