@@ -1,68 +1,236 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
 import '../data/elements_repository.dart';
 
 class ElementDetailPage extends StatelessWidget {
   final String elementId;
+
   const ElementDetailPage({super.key, required this.elementId});
 
   @override
   Widget build(BuildContext context) {
-    final repo = context.read<ElementsRepository>();
+    final repository = context.read<ElementsRepository>();
 
     return FutureBuilder<ElementItem?>(
-      future: repo.getById(elementId),
+      future: repository.getById(elementId),
       builder: (context, snapshot) {
-        final el = snapshot.data;
-        // UX-15: título dinámico con el nombre del elemento
-        final title = el != null
-            ? '${el.name} (${el.symbol})'
-            : snapshot.connectionState != ConnectionState.done
-                ? 'Cargando…'
-                : 'Elemento no encontrado';
+        final element = snapshot.data;
+        final title = element?.name ??
+            (snapshot.connectionState == ConnectionState.done
+                ? 'Elemento no encontrado'
+                : 'Cargando…');
 
         return Scaffold(
           appBar: AppBar(title: Text(title)),
           body: snapshot.connectionState != ConnectionState.done
               ? const Center(child: CircularProgressIndicator())
-              : el == null
+              : element == null
                   ? const Center(child: Text('Elemento no encontrado'))
-                  : ListView(
-                      padding: const EdgeInsets.all(16),
-                      children: [
-                        Text('Nº atómico: ${el.atomicNumber} • ${el.category}',
-                            style: Theme.of(context).textTheme.bodyMedium),
-                        const SizedBox(height: 16),
-                        _Card(title: 'Resumen', body: el.summary),
-                        _ListCard(title: 'Usos', items: el.uses),
-                        _Card(title: 'Dato curioso', body: el.funFact),
-                      ],
-                    ),
+                  : _ElementEducationalSheet(element: element),
         );
       },
     );
   }
 }
 
-class _ListCard extends StatelessWidget {
-  final String title;
-  final List<String> items;
+class _ElementEducationalSheet extends StatelessWidget {
+  final ElementItem element;
 
-  const _ListCard({required this.title, required this.items});
+  const _ElementEducationalSheet({required this.element});
 
   @override
   Widget build(BuildContext context) {
-    return _Card(
-      title: title,
-      body: items.isEmpty ? '' : items.map((item) => '• $item').join('\n'),
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _ElementHeader(element: element),
+        const SizedBox(height: 12),
+        _FactsCard(element: element),
+        const SizedBox(height: 12),
+        _ContentCard(
+          title: 'Descripción',
+          icon: Icons.menu_book_outlined,
+          body: element.summary,
+        ),
+        _ContentCard(
+          title: '¿Dónde se encuentra?',
+          icon: Icons.public_outlined,
+          body: element.occurrence,
+        ),
+        _ContentCard(
+          title: 'Usos',
+          icon: Icons.handyman_outlined,
+          body: element.uses.map((use) => '• $use').join('\n'),
+        ),
+        _ContentCard(
+          title: 'Dato curioso',
+          icon: Icons.lightbulb_outline,
+          body: element.funFact,
+        ),
+        const SizedBox(height: 4),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+          ),
+          onPressed: () => context.go(
+            '/quiz?mode=elementsBasics&elementId='
+            '${Uri.encodeQueryComponent(element.id)}',
+          ),
+          icon: const Icon(Icons.quiz_outlined),
+          label: const Text('Practicar este elemento'),
+        ),
+        const SizedBox(height: 16),
+      ],
     );
   }
 }
 
-class _Card extends StatelessWidget {
+class _ElementHeader extends StatelessWidget {
+  final ElementItem element;
+
+  const _ElementHeader({required this.element});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Card(
+      color: colorScheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          children: [
+            Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                color: colorScheme.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: colorScheme.primary),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    '${element.atomicNumber}',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  Text(
+                    element.symbol,
+                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: colorScheme.primary,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    element.name,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(element.category),
+                  if (element.atomicMass.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text('Masa atómica: ${element.atomicMass} u'),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FactsCard extends StatelessWidget {
+  final ElementItem element;
+
+  const _FactsCard({required this.element});
+
+  @override
+  Widget build(BuildContext context) {
+    final facts = [
+      ('Número atómico', '${element.atomicNumber}'),
+      ('Masa atómica', _withUnit(element.atomicMass, 'u')),
+      ('Categoría', _value(element.category)),
+      ('Estado', _value(element.physicalState)),
+      ('Configuración electrónica', _value(element.electronConfiguration)),
+      ('Grupo', element.group?.toString() ?? 'No disponible'),
+      ('Período', element.period?.toString() ?? 'No disponible'),
+      (
+        'Electronegatividad',
+        element.electronegativity?.toString() ?? 'No disponible',
+      ),
+    ];
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Propiedades',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(height: 12),
+            for (final fact in facts) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      fact.$1,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(fact.$2, textAlign: TextAlign.end),
+                  ),
+                ],
+              ),
+              if (fact != facts.last) const Divider(height: 20),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _value(String value) {
+    return value.trim().isEmpty ? 'No disponible' : value;
+  }
+
+  static String _withUnit(String value, String unit) {
+    return value.trim().isEmpty ? 'No disponible' : '$value $unit';
+  }
+}
+
+class _ContentCard extends StatelessWidget {
   final String title;
+  final IconData icon;
   final String body;
-  const _Card({required this.title, required this.body});
+
+  const _ContentCard({
+    required this.title,
+    required this.icon,
+    required this.body,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -72,9 +240,20 @@ class _Card extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+            Row(
+              children: [
+                Icon(icon, size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ],
+            ),
             const SizedBox(height: 8),
-            Text(body.isEmpty ? '—' : body),
+            Text(body.trim().isEmpty ? 'No disponible' : body),
           ],
         ),
       ),

@@ -10,6 +10,13 @@ class ElementItem {
   final String summary;
   final List<String> uses;
   final String funFact;
+  final String atomicMass;
+  final String physicalState;
+  final String electronConfiguration;
+  final int? group;
+  final int? period;
+  final double? electronegativity;
+  final String occurrence;
   final int x;
   final int y;
 
@@ -22,6 +29,13 @@ class ElementItem {
     required this.summary,
     required this.uses,
     required this.funFact,
+    this.atomicMass = '',
+    this.physicalState = '',
+    this.electronConfiguration = '',
+    this.group,
+    this.period,
+    this.electronegativity,
+    this.occurrence = '',
     required this.x,
     required this.y,
   });
@@ -38,6 +52,24 @@ class ElementItem {
       summary: (json['summary'] ?? '').toString(),
       uses: _stringList(json['uses']),
       funFact: (json['funFact'] ?? json['fun_fact'] ?? '').toString(),
+      atomicMass: (json['atomicMass'] ?? json['atomic_mass'] ?? '').toString(),
+      physicalState: (json['state'] ?? json['physicalState'] ?? '').toString(),
+      electronConfiguration: (json['electronConfiguration'] ??
+              json['electron_configuration'] ??
+              '')
+          .toString(),
+      group: (json['group'] as num?)?.toInt() ??
+          (y >= 1 && y <= 7 && x >= 1 && x <= 18 ? x : null),
+      period: (json['period'] as num?)?.toInt() ??
+          (y >= 1 && y <= 7
+              ? y
+              : y == 8
+                  ? 6
+                  : y == 9
+                      ? 7
+                      : null),
+      electronegativity: (json['electronegativity'] as num?)?.toDouble(),
+      occurrence: (json['occurrence'] ?? json['whereFound'] ?? '').toString(),
       x: x,
       y: y,
     );

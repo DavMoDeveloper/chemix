@@ -95,6 +95,13 @@ void main() {
       repeatLocationForQuizMode(QuizMode.reviewDue),
       '/quiz/review',
     );
+    expect(
+      repeatLocationForQuizMode(
+        QuizMode.elementsBasics,
+        targetElementId: 'U',
+      ),
+      '/quiz?mode=elementsBasics&elementId=U',
+    );
   });
 
   testWidgets('repite directamente la modalidad terminada', (tester) async {

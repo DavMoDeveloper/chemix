@@ -18,11 +18,13 @@ import 'quiz_option_button.dart';
 class QuizPage extends StatefulWidget {
   final bool isReviewMode;
   final QuizMode mode;
+  final String? targetElementId;
 
   const QuizPage({
     super.key,
     this.isReviewMode = false,
     this.mode = QuizMode.mixed,
+    this.targetElementId,
   });
 
   @override
@@ -36,7 +38,12 @@ class _QuizPageState extends State<QuizPage> {
   void initState() {
     super.initState();
     if (!widget.isReviewMode) {
-      context.read<QuizBloc>().add(QuizStarted(mode: widget.mode));
+      context.read<QuizBloc>().add(
+            QuizStarted(
+              mode: widget.mode,
+              targetElementId: widget.targetElementId,
+            ),
+          );
     }
   }
 
@@ -200,7 +207,10 @@ class _QuizPageState extends State<QuizPage> {
                       context.read<QuizBloc>().add(ReviewQuizStarted());
                     } else {
                       context.read<QuizBloc>().add(
-                            QuizStarted(mode: widget.mode),
+                            QuizStarted(
+                              mode: widget.mode,
+                              targetElementId: widget.targetElementId,
+                            ),
                           );
                     }
                   },
@@ -225,6 +235,7 @@ class _QuizPageState extends State<QuizPage> {
                             : widget.mode.name,
                         'reinforcedTopics': state.reinforcedTopics,
                         'pendingTopics': state.pendingTopics,
+                        'targetElementId': widget.targetElementId,
                       },
                     );
                   }
@@ -339,7 +350,7 @@ class _QuizBody extends StatelessWidget {
                       onPressed: hasAnswered
                           ? () => context.read<QuizBloc>().add(NextQuestion())
                           : null,
-                      child: const Text('Siguiente'),
+                      child: const Text('Continuar'),
                     ),
                   ),
                 ),
@@ -378,9 +389,9 @@ class _LearnCard extends StatelessWidget {
             lines: LearningSummaryContent.forCompound(
               questionType: questionType,
               summary: compound.summary,
-              category: compound.category,
+              category: compound.family,
               uses: compound.uses,
-              safety: compound.safety,
+              safety: compound.safety.description,
             ),
           );
         },

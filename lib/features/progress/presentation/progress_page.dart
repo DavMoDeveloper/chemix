@@ -2,9 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../elements/data/elements_repository.dart';
+import '../../quiz/data/review_preview_service.dart';
+import '../../quiz/data/review_service.dart';
+import '../../quiz/domain/review_preview.dart';
 import '../bloc/progress_bloc.dart';
 import '../bloc/progress_state.dart';
 import '../data/progress_repository.dart';
+import '../domain/element_progress.dart';
+import 'review_today_card.dart';
 
 class ProgressPage extends StatelessWidget {
   const ProgressPage({super.key});
@@ -21,6 +27,9 @@ class ProgressPage extends StatelessWidget {
         final theme = Theme.of(context);
         final colorScheme = theme.colorScheme;
         final weakTopics = data.topics.take(4).toList();
+        final weakElements = ElementProgressAggregator.weakest(
+          data.masteryItems,
+        );
 
         return ListView(
           padding: const EdgeInsets.all(16),
@@ -43,7 +52,23 @@ class ProgressPage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            _ReviewTodayCard(data: data),
+            FutureBuilder<ReviewPreview>(
+              future: ReviewPreviewService(
+                reviewService: context.read<ReviewService>(),
+                progressRepository: context.read<ProgressRepository>(),
+              ).load(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) {
+                  return const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  );
+                }
+                return ReviewTodayCard(preview: snapshot.data!);
+              },
+            ),
             const SizedBox(height: 12),
             _StatCard(
               title: 'Dominio de elementos',
@@ -123,6 +148,15 @@ class ProgressPage extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
+              'Necesitas reforzar',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            _ReinforceElementsCard(progress: weakElements),
+            const SizedBox(height: 16),
+            Text(
               'Temas que conviene reforzar',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
@@ -159,53 +193,111 @@ class ProgressPage extends StatelessWidget {
   }
 }
 
-class _ReviewTodayCard extends StatelessWidget {
-  final ProgressData data;
+class _ReinforceElementsCard extends StatelessWidget {
+  final List<ElementProgress> progress;
 
-  const _ReviewTodayCard({required this.data});
+  const _ReinforceElementsCard({required this.progress});
 
   @override
   Widget build(BuildContext context) {
-    final hasDue = data.dueReviewCount > 0;
-    final color = hasDue ? Colors.indigo : Colors.green;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: color.withAlpha(24),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withAlpha(90)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(hasDue ? Icons.today_outlined : Icons.check_circle_outline,
-                color: color),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    hasDue ? 'Repaso de hoy' : 'Vas al día',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    hasDue
-                        ? '${data.dueReviewCount} preguntas listas para reforzar.'
-                        : 'No tienes repasos pendientes por ahora.',
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
-              onPressed: hasDue ? () => context.go('/quiz/review') : null,
-              icon: const Icon(Icons.play_arrow),
-              tooltip: 'Repasar',
-            ),
-          ],
+    if (progress.isEmpty) {
+      return const Card(
+        child: ListTile(
+          leading: Icon(Icons.insights_outlined),
+          title: Text('Aún estamos conociendo tu progreso'),
+          subtitle: Text(
+            'Responde al menos 3 preguntas de un elemento para recibir recomendaciones.',
+          ),
         ),
+      );
+    }
+
+    return FutureBuilder<List<ElementItem>>(
+      future: context.read<ElementsRepository>().getAll(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const Card(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          );
+        }
+        final elements = {
+          for (final element in snapshot.data!) element.id: element,
+        };
+        final visible = progress
+            .where((item) => elements.containsKey(item.elementId))
+            .toList(growable: false);
+
+        return Card(
+          child: Column(
+            children: [
+              for (var index = 0; index < visible.length; index++) ...[
+                _ReinforceElementTile(
+                  progress: visible[index],
+                  element: elements[visible[index].elementId]!,
+                ),
+                if (index != visible.length - 1) const Divider(height: 1),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ReinforceElementTile extends StatelessWidget {
+  final ElementProgress progress;
+  final ElementItem element;
+
+  const _ReinforceElementTile({
+    required this.progress,
+    required this.element,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final percent = (progress.accuracy * 100).round();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              element.symbol,
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${element.symbol} — ${element.name}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 2),
+                Text('$percent% de aciertos · ${progress.status.label}'),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () => context.go(
+              '/quiz?mode=elementsBasics&elementId=${Uri.encodeQueryComponent(element.id)}',
+            ),
+            child: const Text('Practicar'),
+          ),
+        ],
       ),
     );
   }

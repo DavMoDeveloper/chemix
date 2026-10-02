@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/formatters/chemical_formula_formatter.dart';
+import '../../../core/widgets/chemical_formula_text.dart';
 import 'package:go_router/go_router.dart';
 
 import '../bloc/compounds_bloc.dart';
@@ -111,7 +111,7 @@ class _CompoundsList extends StatelessWidget {
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final compound = compounds[index];
-        final color = _compoundColor(compound.category);
+        final color = _compoundColor(compound.family);
 
         return Material(
           color: Theme.of(context).colorScheme.surfaceContainerLow,
@@ -132,8 +132,8 @@ class _CompoundsList extends StatelessWidget {
                       border: Border.all(color: color.withAlpha(110)),
                     ),
                     alignment: Alignment.center,
-                    child: Text(
-                      ChemicalFormulaFormatter.format(compound.formula),
+                    child: ChemicalFormulaText(
+                      compound.formula,
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -160,7 +160,7 @@ class _CompoundsList extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          '${compound.category} - ${compound.state}',
+                          '${compound.family} - ${compound.state}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style:
@@ -184,8 +184,9 @@ class _CompoundsList extends StatelessWidget {
   }
 }
 
-Color _compoundColor(String category) {
-  switch (category.toLowerCase()) {
+Color _compoundColor(String family) {
+  switch (family.toLowerCase()) {
+    case 'ácido':
     case 'acido':
       return const Color(0xFFE57373);
     case 'base':
@@ -198,6 +199,7 @@ Color _compoundColor(String category) {
       return const Color(0xFFBA68C8);
     case 'carbohidrato':
       return const Color(0xFFAED581);
+    case 'óxido':
     case 'oxido':
       return const Color(0xFF7986CB);
     default:

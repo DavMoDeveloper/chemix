@@ -37,9 +37,14 @@ class CompoundsBloc extends Bloc<CompoundsEvent, CompoundsState> {
         ? s.all
         : s.all.where((compound) {
             return compound.name.toLowerCase().contains(q) ||
+                (compound.commonName?.toLowerCase().contains(q) ?? false) ||
                 compound.formula.toLowerCase().contains(q) ||
-                compound.category.toLowerCase().contains(q) ||
+                compound.organicType.toLowerCase().contains(q) ||
+                compound.family.toLowerCase().contains(q) ||
                 compound.state.toLowerCase().contains(q) ||
+                compound.learningTags.any(
+                  (tag) => tag.toLowerCase().contains(q),
+                ) ||
                 compound.uses.any((use) => use.toLowerCase().contains(q));
           }).toList();
 

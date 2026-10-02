@@ -11,7 +11,14 @@
                      "producción de amoníaco",
                      "refinerías"
                  ],
-        "funFact":  "En el Sol, el hidrógeno se fusiona para formar helio."
+        "funFact":  "En el Sol, el hidrógeno se fusiona para formar helio.",
+        "atomicMass":  "1.008",
+        "state":  "Gas",
+        "electronConfiguration":  "1s¹",
+        "group":  1,
+        "period":  1,
+        "electronegativity":  2.20,
+        "occurrence":  "Forma parte del agua y de los seres vivos. También es el elemento más abundante de las estrellas."
     },
     {
         "id":  "He",
@@ -1269,7 +1276,14 @@
                      "investigación",
                      "contrapesos especializados"
                  ],
-        "funFact":  "El uranio-235 puede mantener una reacción nuclear en cadena."
+        "funFact":  "El uranio-235 puede mantener una reacción nuclear en cadena.",
+        "atomicMass":  "238.02891",
+        "state":  "Sólido",
+        "electronConfiguration":  "[Rn] 5f³ 6d¹ 7s²",
+        "group":  3,
+        "period":  7,
+        "electronegativity":  1.38,
+        "occurrence":  "Se encuentra en minerales como la uraninita y en pequeñas cantidades en rocas, suelo y agua."
     },
     {
         "id":  "Np",

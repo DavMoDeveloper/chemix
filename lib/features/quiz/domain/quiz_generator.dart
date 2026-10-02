@@ -59,6 +59,7 @@ class QuizGenerator {
     required List<CompoundItem> compounds,
     QuizMode mode = QuizMode.mixed,
     Set<String> allowedMasteryKeys = const {},
+    String? targetElementId,
     int? total = 10,
     Random? random,
   }) {
@@ -91,6 +92,15 @@ class QuizGenerator {
         questions.addAll(_elementQuestions(elements, rnd));
         questions.addAll(_compoundQuestions(compounds, rnd));
         break;
+    }
+
+    final normalizedTarget = targetElementId?.trim();
+    if (normalizedTarget != null && normalizedTarget.isNotEmpty) {
+      questions.removeWhere(
+        (question) =>
+            question.itemType != 'element' ||
+            !question.allItemIds.contains(normalizedTarget),
+      );
     }
 
     questions.shuffle(rnd);
@@ -163,7 +173,7 @@ class QuizGenerator {
       questions.add(_formulaToCompound(compound, compounds, rnd));
       questions.add(_compoundToFormula(compound, compounds, rnd));
       questions.add(_compoundCategory(compound, compounds, rnd));
-      if (compound.safety.trim().isNotEmpty) {
+      if (compound.safety.description.trim().isNotEmpty) {
         questions.add(_compoundSafety(compound, compounds, rnd));
       }
       if (compound.uses.isNotEmpty) {
@@ -465,10 +475,10 @@ class QuizGenerator {
     List<CompoundItem> all,
     Random rnd,
   ) {
-    final correct = compound.category;
+    final correct = compound.family;
     final categories = {
       ...all
-          .map((e) => e.category)
+          .map((e) => e.family)
           .where((c) => c.trim().isNotEmpty && c != correct),
       'Ácido',
       'Base',
@@ -497,11 +507,11 @@ class QuizGenerator {
     List<CompoundItem> all,
     Random rnd,
   ) {
-    final correct = compound.safety.trim();
+    final correct = compound.safety.description.trim();
 
     final wrongs = DistractorGenerator.pickDistinctTextValues(
       correct: correct,
-      values: all.map((item) => item.safety),
+      values: all.map((item) => item.safety.description),
       random: rnd,
       count: 3,
     );

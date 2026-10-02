@@ -39,7 +39,10 @@ class _QuizReviewPageState extends State<QuizReviewPage> {
 
   void _start(ReviewPreview preview) {
     context.read<QuizBloc>().add(
-          ReviewQuizStarted(targetMasteryKeys: preview.masteryKeys),
+          ReviewQuizStarted(
+            targetMasteryKeys: preview.masteryKeys,
+            prioritizedMasteryKeys: preview.prioritizedMasteryKeys,
+          ),
         );
     setState(() => _started = true);
   }

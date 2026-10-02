@@ -3,9 +3,13 @@ import 'package:go_router/go_router.dart';
 
 import '../domain/quiz_generator.dart';
 
-String repeatLocationForQuizMode(QuizMode mode) {
+String repeatLocationForQuizMode(QuizMode mode, {String? targetElementId}) {
   if (mode == QuizMode.reviewDue) return '/quiz/review';
-  return '/quiz?mode=${mode.name}';
+  final location = '/quiz?mode=${mode.name}';
+  if (targetElementId == null || targetElementId.trim().isEmpty) {
+    return location;
+  }
+  return '$location&elementId=${Uri.encodeQueryComponent(targetElementId)}';
 }
 
 class QuizResultPage extends StatefulWidget {
@@ -14,6 +18,7 @@ class QuizResultPage extends StatefulWidget {
   final QuizMode mode;
   final List<String> reinforcedTopics;
   final List<String> pendingTopics;
+  final String? targetElementId;
 
   const QuizResultPage({
     super.key,
@@ -22,6 +27,7 @@ class QuizResultPage extends StatefulWidget {
     this.mode = QuizMode.mixed,
     this.reinforcedTopics = const [],
     this.pendingTopics = const [],
+    this.targetElementId,
   });
 
   @override
@@ -184,7 +190,10 @@ class _QuizResultPageState extends State<QuizResultPage>
                       width: double.infinity,
                       child: FilledButton.icon(
                         onPressed: () => context.go(
-                          repeatLocationForQuizMode(widget.mode),
+                          repeatLocationForQuizMode(
+                            widget.mode,
+                            targetElementId: widget.targetElementId,
+                          ),
                         ),
                         icon: const Icon(Icons.replay),
                         label: const Text('Repetir quiz'),

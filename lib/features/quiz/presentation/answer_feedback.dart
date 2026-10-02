@@ -23,7 +23,7 @@ class AnswerFeedback extends StatelessWidget {
       isCorrect ? 'Respuesta correcta.' : 'Respuesta incorrecta.',
       if (!isCorrect) 'Tu respuesta: $selectedAnswer.',
       if (!isCorrect) 'Respuesta correcta: $correctAnswer.',
-      if (hasExplanation) explanation.trim(),
+      if (hasExplanation) 'Explicación: ${explanation.trim()}',
     ].join(' ');
 
     return Semantics(
@@ -53,7 +53,7 @@ class AnswerFeedback extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      isCorrect ? 'Correcto' : 'Incorrecto',
+                      isCorrect ? '¡Correcto!' : 'Incorrecto',
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         color: color,
@@ -68,6 +68,11 @@ class AnswerFeedback extends StatelessWidget {
                 ],
                 if (hasExplanation) ...[
                   const SizedBox(height: 8),
+                  const Text(
+                    'Explicación:',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 4),
                   Text(explanation),
                 ],
               ],

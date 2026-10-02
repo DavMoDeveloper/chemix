@@ -65,6 +65,7 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
   Future<List<Question>> _loadCuratedQuestions(
     QuizMode mode, {
     Set<String> allowedMasteryKeys = const {},
+    String? targetElementId,
   }) async {
     try {
       final curated = switch (mode) {
@@ -82,9 +83,15 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
       final questions =
           curated.map((question) => question.toQuestion()).toList();
 
-      if (mode != QuizMode.reviewDue) {
-        return questions;
+      if (targetElementId != null && targetElementId.trim().isNotEmpty) {
+        questions.removeWhere(
+          (question) =>
+              question.itemType != 'element' ||
+              !question.allItemIds.contains(targetElementId),
+        );
       }
+
+      if (mode != QuizMode.reviewDue) return questions;
 
       return questions
           .where(
@@ -131,6 +138,8 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
           ...await progressRepo.dueMasteryKeys(),
         };
 
+    final prioritizedKeys = event.prioritizedMasteryKeys ?? targetKeys.toList();
+
     if (targetKeys.isEmpty) {
       emit(QuizLocked('Aún no tienes repasos pendientes.'));
       return;
@@ -156,7 +165,21 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
       curatedQuestions: curatedQuestions,
       total: 10,
       maxCurated: 3,
-    );
+    ).toList();
+
+    final priority = {
+      for (var index = 0; index < prioritizedKeys.length; index++)
+        prioritizedKeys[index]: index,
+    };
+    questions.sort((a, b) {
+      final aPriority = a.masteryKeys
+          .map((key) => priority[key] ?? priority.length)
+          .reduce((left, right) => left < right ? left : right);
+      final bPriority = b.masteryKeys
+          .map((key) => priority[key] ?? priority.length)
+          .reduce((left, right) => left < right ? left : right);
+      return aPriority.compareTo(bPriority);
+    });
 
     if (questions.isEmpty) {
       emit(QuizLocked('No hay preguntas disponibles para tu repaso.'));
@@ -214,11 +237,13 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
       elements: elements,
       compounds: compounds,
       mode: event.mode,
+      targetElementId: event.targetElementId,
       total: null,
     );
 
     final curatedQuestions = await _loadCuratedQuestions(
       event.mode,
+      targetElementId: event.targetElementId,
     );
     final priorityMasteryKeys = await _loadPriorityMasteryKeys();
 

@@ -1,5 +1,6 @@
 import '../../progress/data/progress_repository.dart';
 import '../domain/review_preview.dart';
+import 'review_priority_service.dart';
 import 'review_service.dart';
 
 class ReviewPreviewService {
@@ -12,8 +13,17 @@ class ReviewPreviewService {
   });
 
   Future<ReviewPreview> load() async {
-    final wrongKeys = await reviewService.getWrongMasteryKeys();
-    final dueKeys = await progressRepository.dueMasteryKeys();
-    return ReviewPreview.fromMasteryKeys({...wrongKeys, ...dueKeys});
+    final mistakes = await reviewService.getMistakes();
+    final progress = await progressRepository.load();
+    final keys = {
+      ...mistakes.map((mistake) => mistake.masteryKey),
+      ...progress.dueMasteryKeys,
+    };
+    final prioritized = ReviewPriorityService.prioritize(
+      masteryKeys: keys,
+      mistakes: mistakes,
+      masteryItems: progress.masteryItems,
+    );
+    return ReviewPreview.fromMasteryKeys(prioritized);
   }
 }

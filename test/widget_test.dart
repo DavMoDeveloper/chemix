@@ -36,8 +36,8 @@ void main() {
 
       expect(compounds, isNotEmpty);
       expect(compounds.map((item) => item.id).toSet().length, compounds.length);
-      expect(compounds.every((item) => item.molarMass > 0), isTrue);
-      expect(compounds.every((item) => item.molarMassUnit == 'g/mol'), isTrue);
+      expect(compounds.every((item) => item.molarMass.value > 0), isTrue);
+      expect(compounds.every((item) => item.molarMass.unit == 'g/mol'), isTrue);
       expect(compounds.every((item) => item.uses.isNotEmpty), isTrue);
     });
   });
@@ -65,13 +65,15 @@ void main() {
         id: 'compound-$i',
         name: 'Compuesto$i',
         formula: 'C$i',
-        category: i % 2 == 0 ? 'Sal' : 'Acido',
-        molarMass: (10 + i).toDouble(),
-        molarMassUnit: 'g/mol',
+        family: i % 2 == 0 ? 'Sal' : 'Acido',
+        molarMass: MolarMass(value: (10 + i).toDouble(), unit: 'g/mol'),
         state: i % 2 == 0 ? 'Solido' : 'Liquido',
         summary: 'Resumen compuesto $i',
         uses: ['Uso compuesto $i'],
-        safety: 'Seguridad compuesto $i',
+        safety: SafetyInfo(
+          level: 'low',
+          description: 'Seguridad compuesto $i',
+        ),
       ),
     );
 
@@ -340,7 +342,7 @@ void main() {
       );
 
       final sameCategory = distractors
-          .where((compound) => compound.category == correct.category)
+          .where((compound) => compound.family == correct.family)
           .length;
 
       expect(sameCategory, greaterThanOrEqualTo(2));

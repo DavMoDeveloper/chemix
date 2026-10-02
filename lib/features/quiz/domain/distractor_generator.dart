@@ -189,7 +189,7 @@ class DistractorGenerator {
 
     var score = 0;
 
-    if (candidate.category == correct.category) {
+    if (candidate.family == correct.family) {
       score += 4;
     }
 

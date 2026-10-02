@@ -47,7 +47,11 @@ GoRouter buildRouter({required AnalyticsService analytics}) {
             path: 'quiz',
             builder: (context, state) {
               final mode = quizModeFromName(state.uri.queryParameters['mode']);
-              return QuizPage(mode: mode);
+              final targetElementId = state.uri.queryParameters['elementId'];
+              return QuizPage(
+                mode: mode,
+                targetElementId: targetElementId,
+              );
             },
           ),
           GoRoute(
@@ -64,12 +68,14 @@ GoRouter buildRouter({required AnalyticsService analytics}) {
               final pendingTopics = _stringList(
                 extra?['pendingTopics'],
               );
+              final targetElementId = extra?['targetElementId'] as String?;
               return QuizResultPage(
                 score: score,
                 total: total,
                 mode: mode,
                 reinforcedTopics: reinforcedTopics,
                 pendingTopics: pendingTopics,
+                targetElementId: targetElementId,
               );
             },
           ),

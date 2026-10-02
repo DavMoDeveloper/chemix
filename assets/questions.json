@@ -295,7 +295,7 @@
     "prompt": "¿Cuántos electrones tiene el ion calcio Ca²⁺?",
     "options": ["18", "20", "22", "40"],
     "correctIndex": 0,
-    "explanation": "El calcio neutro tiene 20 electrones porque su número atómico es 20. Al formar Ca²⁺ pierde dos electrones y conserva 18.",
+    "explanation": "El calcio tiene número atómico 20, por lo que un átomo neutro posee 20 electrones. Al formar Ca²⁺ pierde dos electrones: 20 - 2 = 18 electrones.",
     "tags": ["elementos", "iones", "electrones", "calcio"],
     "enabled": true
   },

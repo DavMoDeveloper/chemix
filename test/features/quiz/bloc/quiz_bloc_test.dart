@@ -199,6 +199,31 @@ void main() {
   );
 
   blocTest<QuizBloc, QuizState>(
+    'crea un quiz dedicado a un elemento',
+    setUp: () {
+      when(
+        () => curatedRepository.getForModule('elementsBasics'),
+      ).thenAnswer((_) async => <CuratedQuestion>[]);
+    },
+    build: buildBloc,
+    act: (bloc) => bloc.add(
+      QuizStarted(
+        mode: QuizMode.elementsBasics,
+        targetElementId: 'H',
+      ),
+    ),
+    expect: () => [
+      isA<QuizInProgress>().having(
+        (state) => state.questions.every(
+          (question) => question.allItemIds.contains('H'),
+        ),
+        'solo contiene preguntas del elemento',
+        isTrue,
+      ),
+    ],
+  );
+
+  blocTest<QuizBloc, QuizState>(
     'bloquea un quiz vacío sin consumir cuota gratuita',
     setUp: () {
       when(() => premiumBloc.state).thenReturn(PremiumFree());
@@ -796,48 +821,44 @@ const _compounds = <CompoundItem>[
     id: 'water',
     name: 'Agua',
     formula: 'H2O',
-    category: 'Compuesto inorgánico',
-    molarMass: 18.015,
-    molarMassUnit: 'g/mol',
+    family: 'Óxido',
+    molarMass: MolarMass(value: 18.015, unit: 'g/mol'),
     state: 'Líquido',
     summary: '',
     uses: [],
-    safety: '',
+    safety: SafetyInfo(level: 'low', description: ''),
   ),
   CompoundItem(
     id: 'carbon-dioxide',
     name: 'Dióxido de carbono',
     formula: 'CO2',
-    category: 'Óxido',
-    molarMass: 44.01,
-    molarMassUnit: 'g/mol',
+    family: 'Óxido',
+    molarMass: MolarMass(value: 44.01, unit: 'g/mol'),
     state: 'Gas',
     summary: '',
     uses: [],
-    safety: '',
+    safety: SafetyInfo(level: 'low', description: ''),
   ),
   CompoundItem(
     id: 'sodium-chloride',
     name: 'Cloruro de sodio',
     formula: 'NaCl',
-    category: 'Sal',
-    molarMass: 58.44,
-    molarMassUnit: 'g/mol',
+    family: 'Sal',
+    molarMass: MolarMass(value: 58.44, unit: 'g/mol'),
     state: 'Sólido',
     summary: '',
     uses: [],
-    safety: '',
+    safety: SafetyInfo(level: 'low', description: ''),
   ),
   CompoundItem(
     id: 'ammonia',
     name: 'Amoníaco',
     formula: 'NH3',
-    category: 'Base',
-    molarMass: 17.031,
-    molarMassUnit: 'g/mol',
+    family: 'Base',
+    molarMass: MolarMass(value: 17.031, unit: 'g/mol'),
     state: 'Gas',
     summary: '',
     uses: [],
-    safety: '',
+    safety: SafetyInfo(level: 'low', description: ''),
   ),
 ];

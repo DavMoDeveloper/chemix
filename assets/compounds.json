@@ -1,132 +1,114 @@
-﻿[
-    {
-        "id":  "water",
-        "name":  "Agua",
-        "formula":  "H2O",
-        "category":  "Compuesto inorgánico",
-        "state":  "Líquido",
-        "summary":  "El agua es una molécula formada por dos átomos de hidrógeno y uno de oxígeno. Es esencial para los seres vivos y participa en una enorme cantidad de reacciones químicas.",
-        "uses":  [
-                     "Hidratación",
-                     "limpieza",
-                     "agricultura",
-                     "industria",
-                     "transporte de sustancias y regulación de temperatura"
-                 ],
-        "safety":  "Generalmente segura, pero puede contaminarse con microorganismos o sustancias tóxicas.",
-        "molarMass":  18.015,
-        "molarMassUnit":  "g/mol"
-    },
-    {
-        "id":  "carbon-dioxide",
-        "name":  "Dióxido de carbono",
-        "formula":  "CO2",
-        "category":  "Óxido",
-        "state":  "Gas",
-        "summary":  "El dióxido de carbono está formado por un átomo de carbono y dos de oxígeno. Se produce en la respiración, la combustión y varios procesos industriales.",
-        "uses":  [
-                     "Bebidas carbonatadas",
-                     "extintores",
-                     "refrigeración como hielo seco y control de atmósferas en invernaderos"
-                 ],
-        "safety":  "En concentraciones altas desplaza el oxígeno y puede causar asfixia.",
-        "molarMass":  44.01,
-        "molarMassUnit":  "g/mol"
-    },
-    {
-        "id":  "sodium-chloride",
-        "name":  "Cloruro de sodio",
-        "formula":  "NaCl",
-        "category":  "Sal",
-        "state":  "Sólido",
-        "summary":  "El cloruro de sodio es una sal iónica formada por sodio y cloro. Es conocido comúnmente como sal de mesa.",
-        "uses":  [
-                     "Condimento",
-                     "conservación de alimentos",
-                     "deshielo de carreteras y producción de cloro e hidróxido de sodio"
-                 ],
-        "safety":  "El consumo excesivo puede contribuir a problemas de presión arterial.",
-        "molarMass":  58.44,
-        "molarMassUnit":  "g/mol"
-    },
-    {
-        "id":  "methane",
-        "name":  "Metano",
-        "formula":  "CH4",
-        "category":  "Hidrocarburo",
-        "state":  "Gas",
-        "summary":  "El metano es el hidrocarburo más simple. Es el componente principal del gas natural y una fuente importante de energía.",
-        "uses":  [
-                     "Combustible domestico e industrial",
-                     "generación eléctrica y materia prima química"
-                 ],
-        "safety":  "Es inflamable y puede formar mezclas explosivas con el aire.",
-        "molarMass":  16.04,
-        "molarMassUnit":  "g/mol"
-    },
-    {
-        "id":  "ammonia",
-        "name":  "Amoníaco",
-        "formula":  "NH3",
-        "category":  "Base",
-        "state":  "Gas",
-        "summary":  "El amoníaco contiene nitrógeno e hidrógeno. Es una base débil con olor intenso y alta importancia industrial.",
-        "uses":  [
-                     "Fertilizantes",
-                     "productos de limpieza",
-                     "refrigeración industrial y síntesis de otros compuestos"
-                 ],
-        "safety":  "Puede irritar ojos, piel y vías respiratorias; debe manejarse con ventilación adecuada.",
-        "molarMass":  17.031,
-        "molarMassUnit":  "g/mol"
-    },
-    {
-        "id":  "glucose",
-        "name":  "Glucosa",
-        "formula":  "C6H12O6",
-        "category":  "Carbohidrato",
-        "state":  "Sólido",
-        "summary":  "La glucosa es un azúcar simple que funciona como fuente principal de energía para muchas celulas.",
-        "uses":  [
-                     "Nutricion",
-                     "soluciones médicas",
-                     "fermentación y estudios de metabolismo"
-                 ],
-        "safety":  "Es segura en cantidades normales; el exceso en sangre requiere control médico.",
-        "molarMass":  180.16,
-        "molarMassUnit":  "g/mol"
-    },
-    {
-        "id":  "sulfuric-acid",
-        "name":  "Ácido sulfúrico",
-        "formula":  "H2SO4",
-        "category":  "Ácido",
-        "state":  "Líquido",
-        "summary":  "El ácido sulfúrico es un ácido fuerte y muy corrosivo. Es uno de los productos químicos más fabricados en el mundo.",
-        "uses":  [
-                     "Baterias de automóvil",
-                     "fertilizantes",
-                     "refinación de petróleo y procesamiento de minerales"
-                 ],
-        "safety":  "Causa quemaduras graves y reacciona violentamente con agua si se mezcla incorrectamente.",
-        "molarMass":  98.079,
-        "molarMassUnit":  "g/mol"
-    },
-    {
-        "id":  "ethanol",
-        "name":  "Etanol",
-        "formula":  "C2H5OH",
-        "category":  "Alcohol",
-        "state":  "Líquido",
-        "summary":  "El etanol es un alcohol de dos carbonos. Aparece en bebidas alcohólicas y también se usa como solvente y combustible.",
-        "uses":  [
-                     "Desinfectantes",
-                     "solventes",
-                     "combustibles",
-                     "perfumeria y síntesis química"
-                 ],
-        "safety":  "Es inflamable; su consumo excesivo afecta el sistema nervioso y otros organos.",
-        "molarMass":  46.07,
-        "molarMassUnit":  "g/mol"
-    }
+[
+  {
+    "id": "water", "name": "Agua", "commonName": "Agua", "formula": "H2O",
+    "organicType": "inorganic", "family": "Óxido", "difficulty": "basic", "state": "Líquido",
+    "composition": [{"element": "Hidrógeno", "symbol": "H", "count": 2}, {"element": "Oxígeno", "symbol": "O", "count": 1}],
+    "molarMass": {"value": 18.015, "unit": "g/mol"},
+    "summary": "El agua es una molécula formada por dos átomos de hidrógeno y uno de oxígeno. Es esencial para los seres vivos y participa en una enorme cantidad de reacciones químicas.",
+    "properties": {"color": "Incolora", "odor": "Inodora", "solubility": "Miscible con agua", "physical": ["Buen disolvente polar"], "chemical": ["Puede actuar como ácido o como base"]},
+    "uses": ["Hidratación", "Limpieza", "Agricultura", "Industria"],
+    "everydayExamples": ["Agua potable", "Lluvia", "Alimentos"],
+    "safety": {"level": "low", "description": "Generalmente segura, pero puede contaminarse con microorganismos o sustancias tóxicas."},
+    "funFact": "El agua se expande cuando se congela.",
+    "learningTags": ["óxidos", "moléculas polares", "vida cotidiana"],
+    "quizData": {"enabled": true, "questionTypes": ["formula", "composition", "uses", "state", "molar_mass"]}
+  },
+  {
+    "id": "carbon-dioxide", "name": "Dióxido de carbono", "commonName": "Gas carbónico", "formula": "CO2",
+    "organicType": "inorganic", "family": "Óxido", "difficulty": "basic", "state": "Gas",
+    "composition": [{"element": "Carbono", "symbol": "C", "count": 1}, {"element": "Oxígeno", "symbol": "O", "count": 2}],
+    "molarMass": {"value": 44.01, "unit": "g/mol"},
+    "summary": "El dióxido de carbono está formado por un átomo de carbono y dos de oxígeno. Se produce en la respiración, la combustión y varios procesos industriales.",
+    "properties": {"color": "Incoloro", "odor": "Inodoro", "solubility": "Moderadamente soluble en agua", "physical": ["Más denso que el aire"], "chemical": ["Forma ácido carbónico al disolverse en agua"]},
+    "uses": ["Bebidas carbonatadas", "Extintores", "Refrigeración con hielo seco"],
+    "everydayExamples": ["Aire exhalado", "Bebidas gaseosas", "Hielo seco"],
+    "safety": {"level": "medium", "description": "En concentraciones altas desplaza el oxígeno y puede causar asfixia."},
+    "funFact": "Las plantas utilizan dióxido de carbono durante la fotosíntesis.",
+    "learningTags": ["óxidos", "gases", "ciclo del carbono"],
+    "quizData": {"enabled": true, "questionTypes": ["formula", "composition", "uses", "state", "molar_mass"]}
+  },
+  {
+    "id": "sodium-chloride", "name": "Cloruro de sodio", "commonName": "Sal de mesa", "formula": "NaCl",
+    "organicType": "inorganic", "family": "Sal", "difficulty": "basic", "state": "Sólido",
+    "composition": [{"element": "Sodio", "symbol": "Na", "count": 1}, {"element": "Cloro", "symbol": "Cl", "count": 1}],
+    "molarMass": {"value": 58.44, "unit": "g/mol"},
+    "summary": "El cloruro de sodio es una sal iónica formada por sodio y cloro. Es conocido comúnmente como sal de mesa.",
+    "properties": {"color": "Blanco", "odor": "Inodoro", "solubility": "Soluble en agua", "physical": ["Sólido cristalino"], "chemical": ["Se disocia en iones sodio y cloruro en agua"]},
+    "uses": ["Condimento", "Conservación de alimentos", "Deshielo de carreteras"],
+    "everydayExamples": ["Sal de cocina", "Agua de mar", "Solución salina"],
+    "safety": {"level": "low", "description": "El consumo excesivo puede contribuir a problemas de presión arterial."},
+    "funFact": "El agua de mar contiene aproximadamente un 3.5 % de sales disueltas.",
+    "learningTags": ["sales", "enlace iónico", "electrolitos"],
+    "quizData": {"enabled": true, "questionTypes": ["formula", "composition", "uses", "state", "molar_mass"]}
+  },
+  {
+    "id": "methane", "name": "Metano", "commonName": "Metano", "formula": "CH4",
+    "organicType": "organic", "family": "Hidrocarburo", "difficulty": "basic", "state": "Gas",
+    "composition": [{"element": "Carbono", "symbol": "C", "count": 1}, {"element": "Hidrógeno", "symbol": "H", "count": 4}],
+    "molarMass": {"value": 16.04, "unit": "g/mol"},
+    "summary": "El metano es el hidrocarburo más simple. Es el componente principal del gas natural y una fuente importante de energía.",
+    "properties": {"color": "Incoloro", "odor": "Inodoro en estado puro", "solubility": "Poco soluble en agua", "physical": ["Gas menos denso que el aire"], "chemical": ["Altamente inflamable", "Su combustión completa produce dióxido de carbono y agua"]},
+    "uses": ["Combustible doméstico", "Generación eléctrica", "Materia prima química"],
+    "everydayExamples": ["Gas natural", "Biogás"],
+    "safety": {"level": "high", "description": "Es inflamable y puede formar mezclas explosivas con el aire."},
+    "funFact": "También se produce durante la descomposición de materia orgánica sin oxígeno.",
+    "learningTags": ["hidrocarburos", "alcanos", "combustión"],
+    "quizData": {"enabled": true, "questionTypes": ["formula", "composition", "uses", "state", "molar_mass"]}
+  },
+  {
+    "id": "ammonia", "name": "Amoníaco", "commonName": "Amoníaco", "formula": "NH3",
+    "organicType": "inorganic", "family": "Base", "difficulty": "basic", "state": "Gas",
+    "composition": [{"element": "Nitrógeno", "symbol": "N", "count": 1}, {"element": "Hidrógeno", "symbol": "H", "count": 3}],
+    "molarMass": {"value": 17.031, "unit": "g/mol"},
+    "summary": "El amoníaco contiene nitrógeno e hidrógeno. Es una base débil con olor intenso y alta importancia industrial.",
+    "properties": {"color": "Incoloro", "odor": "Penetrante", "solubility": "Muy soluble en agua", "physical": ["Gas a temperatura ambiente"], "chemical": ["Base débil", "Reacciona con ácidos para formar sales de amonio"]},
+    "uses": ["Fertilizantes", "Productos de limpieza", "Refrigeración industrial"],
+    "everydayExamples": ["Limpiadores domésticos diluidos", "Fertilizantes"],
+    "safety": {"level": "high", "description": "Puede irritar ojos, piel y vías respiratorias; debe manejarse con ventilación adecuada."},
+    "funFact": "Gran parte del amoníaco mundial se produce mediante el proceso Haber-Bosch.",
+    "learningTags": ["bases", "nitrógeno", "fertilizantes"],
+    "quizData": {"enabled": true, "questionTypes": ["formula", "composition", "uses", "state", "molar_mass"]}
+  },
+  {
+    "id": "glucose", "name": "Glucosa", "commonName": "Azúcar de la sangre", "formula": "C6H12O6",
+    "organicType": "organic", "family": "Carbohidrato", "difficulty": "intermediate", "state": "Sólido",
+    "composition": [{"element": "Carbono", "symbol": "C", "count": 6}, {"element": "Hidrógeno", "symbol": "H", "count": 12}, {"element": "Oxígeno", "symbol": "O", "count": 6}],
+    "molarMass": {"value": 180.16, "unit": "g/mol"},
+    "summary": "La glucosa es un azúcar simple que funciona como fuente principal de energía para muchas células.",
+    "properties": {"color": "Blanco", "odor": "Inodoro", "solubility": "Soluble en agua", "physical": ["Sólido cristalino", "Sabor dulce"], "chemical": ["Monosacárido", "Participa en la respiración celular"]},
+    "uses": ["Nutrición", "Soluciones médicas", "Fermentación"],
+    "everydayExamples": ["Frutas", "Miel", "Sangre"],
+    "safety": {"level": "low", "description": "Es segura en cantidades normales; el exceso en sangre requiere control médico."},
+    "funFact": "Las plantas producen glucosa mediante la fotosíntesis.",
+    "learningTags": ["carbohidratos", "monosacáridos", "metabolismo"],
+    "quizData": {"enabled": true, "questionTypes": ["formula", "composition", "uses", "state", "molar_mass"]}
+  },
+  {
+    "id": "sulfuric-acid", "name": "Ácido sulfúrico", "commonName": "Ácido de batería", "formula": "H2SO4",
+    "organicType": "inorganic", "family": "Ácido", "difficulty": "intermediate", "state": "Líquido",
+    "composition": [{"element": "Hidrógeno", "symbol": "H", "count": 2}, {"element": "Azufre", "symbol": "S", "count": 1}, {"element": "Oxígeno", "symbol": "O", "count": 4}],
+    "molarMass": {"value": 98.079, "unit": "g/mol"},
+    "summary": "El ácido sulfúrico es un ácido fuerte y muy corrosivo. Es uno de los productos químicos más fabricados en el mundo.",
+    "properties": {"color": "Incoloro en estado puro", "odor": "Inodoro", "solubility": "Miscible con agua", "physical": ["Líquido viscoso"], "chemical": ["Ácido fuerte", "Deshidratante", "Reacciona de forma exotérmica con agua"]},
+    "uses": ["Baterías de automóvil", "Fertilizantes", "Refinación de petróleo"],
+    "everydayExamples": ["Baterías de plomo-ácido"],
+    "safety": {"level": "high", "description": "Causa quemaduras graves y reacciona violentamente con agua si se mezcla incorrectamente."},
+    "funFact": "Su producción industrial se usa como indicador de actividad económica.",
+    "learningTags": ["ácidos", "oxoácidos", "seguridad química"],
+    "quizData": {"enabled": true, "questionTypes": ["formula", "composition", "uses", "state", "molar_mass"]}
+  },
+  {
+    "id": "ethanol", "name": "Etanol", "commonName": "Alcohol etílico", "formula": "C2H5OH",
+    "organicType": "organic", "family": "Alcohol", "difficulty": "basic", "state": "Líquido",
+    "composition": [{"element": "Carbono", "symbol": "C", "count": 2}, {"element": "Hidrógeno", "symbol": "H", "count": 6}, {"element": "Oxígeno", "symbol": "O", "count": 1}],
+    "molarMass": {"value": 46.07, "unit": "g/mol"},
+    "summary": "El etanol es un alcohol de dos carbonos. Aparece en bebidas alcohólicas y también se usa como solvente y combustible.",
+    "properties": {"color": "Incoloro", "odor": "Característico", "solubility": "Miscible con agua", "physical": ["Líquido volátil"], "chemical": ["Inflamable", "Contiene un grupo hidroxilo"]},
+    "uses": ["Desinfectantes", "Solventes", "Combustibles", "Perfumería"],
+    "everydayExamples": ["Alcohol antiséptico", "Bebidas alcohólicas", "Bioetanol"],
+    "safety": {"level": "medium", "description": "Es inflamable; su consumo excesivo afecta el sistema nervioso y otros órganos."},
+    "funFact": "El etanol puede obtenerse mediante la fermentación de azúcares.",
+    "learningTags": ["alcoholes", "grupos funcionales", "fermentación"],
+    "quizData": {"enabled": true, "questionTypes": ["formula", "composition", "uses", "state", "molar_mass"]}
+  }
 ]

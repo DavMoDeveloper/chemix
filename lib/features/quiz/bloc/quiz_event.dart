@@ -8,11 +8,15 @@ sealed class QuizEvent extends Equatable {
 
 class QuizStarted extends QuizEvent {
   final QuizMode mode;
+  final String? targetElementId;
 
-  QuizStarted({this.mode = QuizMode.mixed});
+  QuizStarted({
+    this.mode = QuizMode.mixed,
+    this.targetElementId,
+  });
 
   @override
-  List<Object?> get props => [mode];
+  List<Object?> get props => [mode, targetElementId];
 }
 
 class AnswerSelected extends QuizEvent {
@@ -32,12 +36,14 @@ class QuizAbandoned extends QuizEvent {}
 class ReviewQuizStarted extends QuizEvent {
   final QuizMode mode;
   final Set<String>? targetMasteryKeys;
+  final List<String>? prioritizedMasteryKeys;
 
   ReviewQuizStarted({
     this.mode = QuizMode.reviewDue,
     this.targetMasteryKeys,
+    this.prioritizedMasteryKeys,
   });
 
   @override
-  List<Object?> get props => [mode, targetMasteryKeys];
+  List<Object?> get props => [mode, targetMasteryKeys, prioritizedMasteryKeys];
 }

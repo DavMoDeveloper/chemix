@@ -2,9 +2,14 @@ import '../../progress/domain/quiz_topic_labels.dart';
 
 class ReviewPreview {
   final Set<String> masteryKeys;
+  final List<String> prioritizedMasteryKeys;
   final List<String> topics;
 
-  const ReviewPreview({required this.masteryKeys, required this.topics});
+  const ReviewPreview({
+    required this.masteryKeys,
+    required this.prioritizedMasteryKeys,
+    required this.topics,
+  });
 
   factory ReviewPreview.fromMasteryKeys(Iterable<String> keys) {
     final masteryKeys = keys.where((key) => key.trim().isNotEmpty).toSet();
@@ -12,6 +17,7 @@ class ReviewPreview {
       ..sort();
     return ReviewPreview(
       masteryKeys: Set.unmodifiable(masteryKeys),
+      prioritizedMasteryKeys: List.unmodifiable(masteryKeys),
       topics: List.unmodifiable(topics),
     );
   }
