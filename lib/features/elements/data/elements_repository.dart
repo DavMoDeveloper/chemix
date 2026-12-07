@@ -17,6 +17,9 @@ class ElementItem {
   final int? period;
   final double? electronegativity;
   final String occurrence;
+
+  /// Explicit reason when a property has no value in the offline catalogue.
+  final Map<String, String> propertyStatus;
   final int x;
   final int y;
 
@@ -36,6 +39,7 @@ class ElementItem {
     this.period,
     this.electronegativity,
     this.occurrence = '',
+    this.propertyStatus = const {},
     required this.x,
     required this.y,
   });
@@ -70,6 +74,9 @@ class ElementItem {
                       : null),
       electronegativity: (json['electronegativity'] as num?)?.toDouble(),
       occurrence: (json['occurrence'] ?? json['whereFound'] ?? '').toString(),
+      propertyStatus: (json['propertyStatus'] as Map<String, dynamic>?)
+              ?.map((key, value) => MapEntry(key, value.toString())) ??
+          const {},
       x: x,
       y: y,
     );
