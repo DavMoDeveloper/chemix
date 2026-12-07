@@ -3,14 +3,32 @@ import 'package:chemix/features/progress/bloc/progress_bloc.dart';
 import 'package:chemix/features/progress/bloc/progress_event.dart';
 import 'package:chemix/features/progress/bloc/progress_state.dart';
 import 'package:chemix/features/progress/data/progress_repository.dart';
+import 'package:chemix/features/progress/presentation/progress_page.dart';
 import 'package:chemix/features/quiz/data/review_preview_service.dart';
 import 'package:chemix/features/quiz/data/review_service.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class Repo extends Mock implements ProgressRepository {}
 
 class Reviews extends Mock implements ReviewService {}
+
+class RecordingProgressBloc extends ProgressBloc {
+  RecordingProgressBloc({
+    required super.repo,
+    required super.reviewPreviewService,
+  });
+
+  final errors = <Object>[];
+
+  @override
+  void onError(Object error, StackTrace stackTrace) {
+    errors.add(error);
+    super.onError(error, stackTrace);
+  }
+}
 
 ProgressData data(int quizzes) => ProgressData(
     quizzesCompleted: quizzes,
@@ -34,7 +52,7 @@ ReviewMistake mistake(String id) => ReviewMistake(
 void main() {
   late Repo repo;
   late Reviews reviews;
-  late ProgressBloc bloc;
+  late RecordingProgressBloc bloc;
   setUp(() {
     repo = Repo();
     reviews = Reviews();
@@ -43,7 +61,7 @@ void main() {
         total: any(named: 'total'),
         correctElementIds: any(named: 'correctElementIds'),
         answers: any(named: 'answers'))).thenAnswer((_) async {});
-    bloc = ProgressBloc(
+    bloc = RecordingProgressBloc(
         repo: repo,
         reviewPreviewService: ReviewPreviewService(
             reviewService: reviews, progressRepository: repo));
@@ -124,5 +142,95 @@ void main() {
     final loaded = bloc.stream.firstWhere((s) => s is ProgressLoaded);
     write.complete();
     expect((await loaded as ProgressLoaded).data.quizzesCompleted, 3);
+  });
+
+  test('a failed save is reported and the next quiz updates Progress',
+      () async {
+    final failure = StateError('storage unavailable');
+    var writes = 0;
+    when(() => repo.updateAfterQuiz(
+        score: any(named: 'score'),
+        total: any(named: 'total'),
+        correctElementIds: any(named: 'correctElementIds'),
+        answers: any(named: 'answers'))).thenAnswer((_) async {
+      if (++writes == 1) throw failure;
+    });
+    when(() => repo.load()).thenAnswer((_) async => data(writes));
+    when(() => reviews.getMistakes()).thenAnswer((_) async => []);
+
+    final failed = bloc.stream.firstWhere((state) => state is ProgressError);
+    bloc.add(ProgressUpdatedAfterQuiz(score: 0, total: 1));
+    final errorState = await failed as ProgressError;
+    expect(errorState.message, contains('No se pudo guardar'));
+    expect(bloc.errors, [same(failure)]);
+    verifyNever(() => repo.load());
+
+    final updated = bloc.stream.firstWhere((state) => state is ProgressLoaded);
+    bloc.add(ProgressUpdatedAfterQuiz(score: 1, total: 1));
+    expect((await updated as ProgressLoaded).data.quizzesCompleted, 2);
+    expect(writes, 2);
+    verify(() => repo.load()).called(1);
+  });
+
+  test('a queued quiz writes after an earlier write fails', () async {
+    final firstWrite = Completer<void>();
+    final entered = Completer<void>();
+    final failure = StateError('storage unavailable');
+    var writes = 0;
+    when(() => repo.updateAfterQuiz(
+        score: any(named: 'score'),
+        total: any(named: 'total'),
+        correctElementIds: any(named: 'correctElementIds'),
+        answers: any(named: 'answers'))).thenAnswer((_) {
+      if (++writes == 1) {
+        entered.complete();
+        return firstWrite.future;
+      }
+      return Future.value();
+    });
+    when(() => repo.load()).thenAnswer((_) async => data(writes));
+    when(() => reviews.getMistakes()).thenAnswer((_) async => []);
+
+    final failed = bloc.stream.firstWhere((state) => state is ProgressError);
+    final updated = bloc.stream.firstWhere((state) => state is ProgressLoaded);
+    bloc.add(ProgressUpdatedAfterQuiz(score: 0, total: 1));
+    await entered.future;
+    bloc.add(ProgressUpdatedAfterQuiz(score: 1, total: 1));
+    expect(writes, 1);
+    verifyNever(() => repo.load());
+
+    firstWrite.completeError(failure);
+    await failed;
+    expect((await updated as ProgressLoaded).data.quizzesCompleted, 2);
+    expect(writes, 2);
+    expect(bloc.errors, [same(failure)]);
+    verify(() => repo.load()).called(1);
+  });
+
+  testWidgets('opening Progress keeps a failed save visible', (tester) async {
+    when(() => repo.updateAfterQuiz(
+        score: any(named: 'score'),
+        total: any(named: 'total'),
+        correctElementIds: any(named: 'correctElementIds'),
+        answers: any(named: 'answers'))).thenAnswer((_) async {
+      throw StateError('storage unavailable');
+    });
+
+    await tester.runAsync(() async {
+      final failed = bloc.stream.firstWhere((state) => state is ProgressError);
+      bloc.add(ProgressUpdatedAfterQuiz(score: 0, total: 1));
+      await failed;
+    });
+    await tester.pumpWidget(
+      BlocProvider<ProgressBloc>.value(
+        value: bloc,
+        child: const MaterialApp(home: Scaffold(body: ProgressPage())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('No se pudo guardar'), findsOneWidget);
+    expect(find.text('Reintentar'), findsOneWidget);
+    verifyNever(() => repo.load());
   });
 }

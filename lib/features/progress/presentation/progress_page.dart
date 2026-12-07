@@ -27,6 +27,26 @@ class _ProgressPageState extends State<ProgressPage> {
   Widget build(BuildContext context) {
     return BlocBuilder<ProgressBloc, ProgressState>(
       builder: (context, state) {
+        if (state is ProgressError) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 56),
+                const SizedBox(height: 12),
+                Text(state.message, textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => context
+                      .read<ProgressBloc>()
+                      .add(ProgressStarted(retry: true)),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Reintentar'),
+                ),
+              ],
+            ),
+          );
+        }
         if (state is! ProgressLoaded) {
           return const Center(child: CircularProgressIndicator());
         }

@@ -9,6 +9,15 @@ sealed class ProgressState extends Equatable {
 
 class ProgressLoading extends ProgressState {}
 
+class ProgressError extends ProgressState {
+  final String message;
+
+  ProgressError(this.message);
+
+  @override
+  List<Object?> get props => [message];
+}
+
 class ProgressLoaded extends ProgressState {
   final ProgressData data;
   final ReviewPreview? reviewPreview;

@@ -6,7 +6,14 @@ sealed class ProgressEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-class ProgressStarted extends ProgressEvent {}
+class ProgressStarted extends ProgressEvent {
+  final bool retry;
+
+  ProgressStarted({this.retry = false});
+
+  @override
+  List<Object?> get props => [retry];
+}
 
 class ProgressUpdatedAfterQuiz extends ProgressEvent {
   final int score;
