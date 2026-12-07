@@ -34,7 +34,6 @@ class QuizInProgress extends QuizState {
   final int correctCount;
   final int? selected;
   final int wrongCount;
-  final bool showPremiumNudge;
 
   /// IDs de elementos respondidos correctamente en este quiz
   final List<String> correctElementIds;
@@ -46,7 +45,6 @@ class QuizInProgress extends QuizState {
     required this.correctCount,
     this.selected,
     this.wrongCount = 0,
-    this.showPremiumNudge = false,
     this.correctElementIds = const [],
     this.answers = const [],
   });
@@ -60,7 +58,6 @@ class QuizInProgress extends QuizState {
         correctCount,
         selected,
         wrongCount,
-        showPremiumNudge,
         correctElementIds,
         answers,
       ];
@@ -69,12 +66,14 @@ class QuizInProgress extends QuizState {
 class QuizCompleted extends QuizState {
   final int score;
   final int total;
+  final bool showPremiumInvite;
   final List<String> reinforcedTopics;
   final List<String> pendingTopics;
 
   QuizCompleted({
     required this.score,
     required this.total,
+    this.showPremiumInvite = false,
     this.reinforcedTopics = const [],
     this.pendingTopics = const [],
   });
@@ -83,6 +82,7 @@ class QuizCompleted extends QuizState {
   List<Object?> get props => [
         score,
         total,
+        showPremiumInvite,
         reinforcedTopics,
         pendingTopics,
       ];

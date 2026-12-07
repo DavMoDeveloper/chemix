@@ -15,6 +15,7 @@ String repeatLocationForQuizMode(QuizMode mode, {String? targetElementId}) {
 class QuizResultPage extends StatefulWidget {
   final int score;
   final int total;
+  final bool showPremiumInvite;
   final QuizMode mode;
   final List<String> reinforcedTopics;
   final List<String> pendingTopics;
@@ -24,6 +25,7 @@ class QuizResultPage extends StatefulWidget {
     super.key,
     required this.score,
     required this.total,
+    this.showPremiumInvite = false,
     this.mode = QuizMode.mixed,
     this.reinforcedTopics = const [],
     this.pendingTopics = const [],
@@ -40,6 +42,7 @@ class _QuizResultPageState extends State<QuizResultPage>
   late final AnimationController _progressCtrl;
   late final Animation<double> _scaleAnim;
   late final Animation<double> _progressAnim;
+  bool _premiumInviteDismissed = false;
 
   bool get hasResults => widget.total > 0;
   bool get perfect => hasResults && widget.score == widget.total;
@@ -185,6 +188,18 @@ class _QuizResultPageState extends State<QuizResultPage>
                       const SizedBox(height: 24),
                     ],
 
+                    if (hasResults &&
+                        widget.showPremiumInvite &&
+                        !_premiumInviteDismissed) ...[
+                      _PremiumInviteCard(
+                        onViewPremium: () => context.go('/premium'),
+                        onDismiss: () => setState(() {
+                          _premiumInviteDismissed = true;
+                        }),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+
                     // Botones
                     SizedBox(
                       width: double.infinity,
@@ -218,6 +233,66 @@ class _QuizResultPageState extends State<QuizResultPage>
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _PremiumInviteCard extends StatelessWidget {
+  final VoidCallback onViewPremium;
+  final VoidCallback onDismiss;
+
+  const _PremiumInviteCard({
+    required this.onViewPremium,
+    required this.onDismiss,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Card(
+      color: colorScheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.workspace_premium_outlined),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '¿Quieres mejorar más rápido?',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Con Premium tienes quizzes ilimitados, progreso completo y sin anuncios.',
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: onDismiss,
+                  child: const Text('Ahora no'),
+                ),
+                FilledButton(
+                  onPressed: onViewPremium,
+                  child: const Text('Ver Premium'),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

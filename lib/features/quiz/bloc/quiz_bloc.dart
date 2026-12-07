@@ -40,6 +40,7 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
   bool _isReviewMode = false;
   QuizMode _activeMode = QuizMode.mixed;
   DateTime? _sessionStartedAt;
+  bool _finishingSession = false;
   final Set<String> _reviewSolvedKeys = {};
 
   final CuratedQuestionRepository curatedQuestionRepo;
@@ -326,10 +327,7 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
       _reviewSolvedKeys.addAll(question.masteryKeys);
     }
 
-    final isPremium = premiumBloc.state is PremiumActive;
     final newWrong = wasCorrect ? s.wrongCount : s.wrongCount + 1;
-    final nudge =
-        !isPremium && !wasCorrect && newWrong >= premiumNudgeThreshold;
     final updatedCorrectIds = [
       ...s.correctElementIds,
       if (wasCorrect && question.itemType == 'element') ...question.allItemIds,
@@ -345,7 +343,6 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
       correctCount: s.correctCount + (wasCorrect ? 1 : 0),
       selected: e.index,
       wrongCount: newWrong,
-      showPremiumNudge: nudge,
       correctElementIds: updatedCorrectIds,
       answers: answers,
     ));
@@ -362,7 +359,6 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
         questions: s.questions,
         correctCount: s.correctCount,
         wrongCount: s.wrongCount,
-        showPremiumNudge: false,
         correctElementIds: s.correctElementIds,
         answers: s.answers,
       ));
@@ -374,37 +370,45 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
     Emitter<QuizState> emit,
   ) async {
     final s = state;
-    if (s is! QuizInProgress) return;
-    if (_isReviewMode && _reviewSolvedKeys.isNotEmpty) {
-      await reviewService.removeMany(_reviewSolvedKeys);
+    if (s is! QuizInProgress ||
+        _sessionStartedAt == null ||
+        _finishingSession) {
+      return;
     }
+    _finishingSession = true;
+    try {
+      if (_isReviewMode && _reviewSolvedKeys.isNotEmpty) {
+        await reviewService.removeMany(_reviewSolvedKeys);
+      }
+      if (_sessionStartedAt == null) return;
 
-    progressBloc.add(
-      ProgressUpdatedAfterQuiz(
+      progressBloc.add(ProgressUpdatedAfterQuiz(
         score: s.correctCount,
         total: s.questions.length,
         correctElementIds: s.correctElementIds,
         answers: s.answers,
-      ),
-    );
-    final duration = _sessionDuration;
-    _sessionStartedAt = null;
-    unawaited(
-      pedagogyAnalytics.logSessionCompleted(
+      ));
+      final duration = _sessionDuration;
+      _sessionStartedAt = null;
+      unawaited(pedagogyAnalytics.logSessionCompleted(
         mode: _activeMode,
         questions: s.questions,
         score: s.correctCount,
         duration: duration,
-      ),
-    );
+      ));
 
-    final summary = QuizSessionSummary.fromAnswers(s.answers);
-    emit(QuizCompleted(
-      score: s.correctCount,
-      total: s.questions.length,
-      reinforcedTopics: summary.reinforcedTopics,
-      pendingTopics: summary.pendingTopics,
-    ));
+      final summary = QuizSessionSummary.fromAnswers(s.answers);
+      emit(QuizCompleted(
+        score: s.correctCount,
+        total: s.questions.length,
+        showPremiumInvite: s.wrongCount >= premiumNudgeThreshold &&
+            premiumBloc.state is! PremiumActive,
+        reinforcedTopics: summary.reinforcedTopics,
+        pendingTopics: summary.pendingTopics,
+      ));
+    } finally {
+      _finishingSession = false;
+    }
   }
 
   void _onAbandoned(QuizAbandoned event, Emitter<QuizState> emit) {
@@ -424,6 +428,7 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
   }
 
   void _beginSession(List<Question> questions) {
+    _finishingSession = false;
     _sessionStartedAt = DateTime.now();
     unawaited(
       pedagogyAnalytics.logSessionStarted(

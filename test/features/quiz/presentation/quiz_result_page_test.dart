@@ -77,6 +77,48 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('presenta una invitación opcional sin tapar el resultado',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Widget result() => const MaterialApp(
+          home: QuizResultPage(
+            score: 3,
+            total: 10,
+            showPremiumInvite: true,
+          ),
+        );
+    await tester.pumpWidget(result());
+    await tester.pump();
+
+    expect(find.text('3/10'), findsOneWidget);
+    expect(find.text('¿Quieres mejorar más rápido?'), findsOneWidget);
+    expect(find.text('Ver Premium'), findsOneWidget);
+    expect(find.text('Repetir quiz'), findsOneWidget);
+    await tester.ensureVisible(find.text('Ahora no'));
+    await tester.tap(find.text('Ahora no'));
+    await tester.pump();
+    await tester.pumpWidget(result());
+
+    expect(find.text('¿Quieres mejorar más rápido?'), findsNothing);
+    expect(find.text('3/10'), findsOneWidget);
+    expect(find.text('Repetir quiz'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('omite la tarjeta si la sesión no es elegible', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: QuizResultPage(score: 3, total: 10),
+    ));
+    await tester.pump();
+
+    expect(find.text('¿Quieres mejorar más rápido?'), findsNothing);
+    expect(find.text('3/10'), findsOneWidget);
+  });
+
   test('calcula la ruta de repetición para cada modalidad', () {
     expect(repeatLocationForQuizMode(QuizMode.mixed), '/quiz?mode=mixed');
     expect(

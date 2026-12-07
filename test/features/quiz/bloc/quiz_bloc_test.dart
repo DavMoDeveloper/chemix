@@ -132,6 +132,31 @@ void main() {
     );
   }
 
+  Future<void> answerWrong(QuizBloc bloc, int count) async {
+    for (var index = 0; index < count; index++) {
+      final current = bloc.state as QuizInProgress;
+      final answered = bloc.stream.firstWhere(
+        (state) =>
+            state is QuizInProgress &&
+            state.index == index &&
+            state.selected != null,
+      );
+      bloc.add(AnswerSelected(
+          (current.current.correctIndex + 1) % current.current.options.length));
+      await answered;
+      if (index + 1 < count) {
+        final next = bloc.stream.firstWhere(
+          (state) =>
+              state is QuizInProgress &&
+              state.index == index + 1 &&
+              state.selected == null,
+        );
+        bloc.add(NextQuestion());
+        await next;
+      }
+    }
+  }
+
   for (final mode in [
     QuizMode.mixed,
     QuizMode.elementsBasics,
@@ -483,7 +508,7 @@ void main() {
   );
 
   blocTest<QuizBloc, QuizState>(
-    'activa el aviso Premium después de tres respuestas incorrectas',
+    'propone Premium solo al completar tres respuestas incorrectas',
     setUp: () {
       when(
         () => curatedRepository.getForModule('compounds'),
@@ -515,12 +540,15 @@ void main() {
           );
         }
       }
+      bloc.add(QuizFinished());
     },
     skip: 5,
     expect: () => [
       isA<QuizInProgress>()
           .having((state) => state.wrongCount, 'errores', 3)
-          .having((state) => state.showPremiumNudge, 'aviso Premium', isTrue),
+          .having((state) => state.selected, 'respuesta visible', isNotNull),
+      isA<QuizCompleted>()
+          .having((state) => state.showPremiumInvite, 'invitación', isTrue),
     ],
     verify: (_) {
       verify(
@@ -528,6 +556,74 @@ void main() {
       ).called(3);
     },
   );
+
+  test('Premium no recibe la invitación al terminar con errores', () async {
+    when(() => curatedRepository.getForModule('compounds'))
+        .thenAnswer((_) async => [_curatedCompoundQuestion]);
+    when(() => reviewService.addWrongQuestion(any(), any()))
+        .thenAnswer((_) async {});
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+
+    bloc.add(QuizStarted(mode: QuizMode.compounds));
+    await bloc.stream.firstWhere((state) => state is QuizInProgress);
+    await answerWrong(bloc, 3);
+    final completed = bloc.stream.firstWhere((state) => state is QuizCompleted);
+    bloc.add(QuizFinished());
+
+    expect((await completed as QuizCompleted).showPremiumInvite, isFalse);
+  });
+
+  test('un error en Repaso de hoy permite continuar sin invitación', () async {
+    final question = _curatedCompoundQuestion.toQuestion();
+    when(() => reviewService.getWrongMasteryKeys())
+        .thenAnswer((_) async => {question.masteryKey});
+    when(() => curatedRepository.getAll())
+        .thenAnswer((_) async => [_curatedCompoundQuestion]);
+    when(() => reviewService.addWrongQuestion(any(), any()))
+        .thenAnswer((_) async {});
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+
+    bloc.add(ReviewQuizStarted());
+    await bloc.stream.firstWhere((state) => state is QuizInProgress);
+    await answerWrong(bloc, 1);
+    final answered = bloc.state as QuizInProgress;
+    expect(answered.current.explanation, isNotEmpty);
+    expect(answered.selected, isNotNull);
+    expect(answered.wrongCount, 1);
+    final completed = bloc.stream.firstWhere((state) => state is QuizCompleted);
+    bloc.add(QuizFinished());
+    expect((await completed as QuizCompleted).showPremiumInvite, isFalse);
+    verify(() => progressBloc.add(any())).called(1);
+  });
+
+  test('abandonar después de errores no genera resultados ni invitación',
+      () async {
+    when(() => premiumBloc.state).thenReturn(PremiumFree());
+    when(() => curatedRepository.getForModule('compounds'))
+        .thenAnswer((_) async => [_curatedCompoundQuestion]);
+    when(() => reviewService.addWrongQuestion(any(), any()))
+        .thenAnswer((_) async {});
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+
+    bloc.add(QuizStarted(mode: QuizMode.compounds));
+    await bloc.stream.firstWhere((state) => state is QuizInProgress);
+    await answerWrong(bloc, 3);
+    bloc.add(QuizAbandoned());
+    bloc.add(QuizFinished());
+    await Future<void>.delayed(Duration.zero);
+
+    expect(bloc.state, isA<QuizInProgress>());
+    verifyNever(() => progressBloc.add(any()));
+    verifyNever(() => pedagogyAnalytics.logSessionCompleted(
+          mode: any(named: 'mode'),
+          questions: any(named: 'questions'),
+          score: any(named: 'score'),
+          duration: any(named: 'duration'),
+        ));
+  });
 
   blocTest<QuizBloc, QuizState>(
     'finaliza el quiz y envía el resultado al ProgressBloc',
@@ -824,6 +920,7 @@ void main() {
         (next) => next is QuizInProgress && next.selected != null,
       );
       bloc.add(QuizFinished());
+      bloc.add(QuizFinished());
     },
     skip: 2,
     expect: () => [
@@ -837,6 +934,7 @@ void main() {
       ).captured.single as Set<String>;
 
       expect(captured, {'compound:water:curated_formula'});
+      verify(() => progressBloc.add(any())).called(1);
     },
   );
 

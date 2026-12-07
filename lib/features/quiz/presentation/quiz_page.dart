@@ -33,6 +33,7 @@ class QuizPage extends StatefulWidget {
 
 class _QuizPageState extends State<QuizPage> {
   bool _exitDialogOpen = false;
+  bool _resultNavigationScheduled = false;
 
   @override
   void initState() {
@@ -102,127 +103,77 @@ class _QuizPageState extends State<QuizPage> {
             widget.isReviewMode ? 'Repaso de hoy' : widget.mode.title,
           ),
         ),
-        body: BlocListener<QuizBloc, QuizState>(
-          listenWhen: (prev, curr) =>
-              curr is QuizInProgress &&
-              curr.showPremiumNudge &&
-              (prev is! QuizInProgress || !prev.showPremiumNudge),
-          listener: (context, state) async {
-            if (state is! QuizInProgress) return;
-            final goPremium = await showModalBottomSheet<bool>(
-              context: context,
-              showDragHandle: true,
-              builder: (_) {
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        body: BlocBuilder<QuizBloc, QuizState>(
+          builder: (context, state) {
+            if (state is QuizInitial) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            if (state is QuizLocked) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        '¿Quieres mejorar más rápido?',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'Con Premium tienes quizzes ilimitados, progreso completo y sin anuncios.',
+                      const Icon(Icons.lock_clock_outlined, size: 56),
+                      const SizedBox(height: 16),
+                      Text(
+                        state.reason,
                         textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      const SizedBox(height: 14),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          child: const Text('Ver Premium'),
-                        ),
-                      ),
-                      SizedBox(
-                        width: double.infinity,
-                        child: TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: const Text('Seguir practicando'),
-                        ),
+                      const SizedBox(height: 20),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 12,
+                        runSpacing: 10,
+                        children: [
+                          if (state.showPremiumAction)
+                            FilledButton.icon(
+                              onPressed: () => context.go('/premium'),
+                              icon: const Icon(Icons.workspace_premium),
+                              label: const Text('Ver Premium'),
+                            ),
+                          FilledButton.tonalIcon(
+                            onPressed: () => context.go('/learn'),
+                            icon: const Icon(Icons.route_outlined),
+                            label: const Text('Volver'),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                );
-              },
-            );
-            if (goPremium == true && context.mounted) {
-              context.go('/premium');
+                ),
+              );
             }
-          },
-          child: BlocBuilder<QuizBloc, QuizState>(
-            builder: (context, state) {
-              if (state is QuizInitial) {
-                return const Center(child: CircularProgressIndicator());
-              }
 
-              if (state is QuizLocked) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.lock_clock_outlined, size: 56),
-                        const SizedBox(height: 16),
-                        Text(
-                          state.reason,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 20),
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 12,
-                          runSpacing: 10,
-                          children: [
-                            if (state.showPremiumAction)
-                              FilledButton.icon(
-                                onPressed: () => context.go('/premium'),
-                                icon: const Icon(Icons.workspace_premium),
-                                label: const Text('Ver Premium'),
-                              ),
-                            FilledButton.tonalIcon(
-                              onPressed: () => context.go('/learn'),
-                              icon: const Icon(Icons.route_outlined),
-                              label: const Text('Volver'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }
+            if (state is QuizLoadFailure) {
+              return QuizLoadFailureView(
+                message: state.message,
+                onRetry: () {
+                  if (widget.isReviewMode) {
+                    context.read<QuizBloc>().add(ReviewQuizStarted());
+                  } else {
+                    context.read<QuizBloc>().add(
+                          QuizStarted(
+                            mode: widget.mode,
+                            targetElementId: widget.targetElementId,
+                          ),
+                        );
+                  }
+                },
+                onBack: () => context.go('/learn'),
+              );
+            }
 
-              if (state is QuizLoadFailure) {
-                return QuizLoadFailureView(
-                  message: state.message,
-                  onRetry: () {
-                    if (widget.isReviewMode) {
-                      context.read<QuizBloc>().add(ReviewQuizStarted());
-                    } else {
-                      context.read<QuizBloc>().add(
-                            QuizStarted(
-                              mode: widget.mode,
-                              targetElementId: widget.targetElementId,
-                            ),
-                          );
-                    }
-                  },
-                  onBack: () => context.go('/learn'),
-                );
-              }
+            if (state is QuizInProgress) {
+              return _QuizBody(state: state);
+            }
 
-              if (state is QuizInProgress) {
-                return _QuizBody(state: state);
-              }
-
-              if (state is QuizCompleted) {
+            if (state is QuizCompleted) {
+              if (!_resultNavigationScheduled) {
+                _resultNavigationScheduled = true;
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (context.mounted) {
                     context.go(
@@ -230,6 +181,7 @@ class _QuizPageState extends State<QuizPage> {
                       extra: {
                         'score': state.score,
                         'total': state.total,
+                        'showPremiumInvite': state.showPremiumInvite,
                         'mode': widget.isReviewMode
                             ? QuizMode.reviewDue.name
                             : widget.mode.name,
@@ -240,12 +192,12 @@ class _QuizPageState extends State<QuizPage> {
                     );
                   }
                 });
-                return const SizedBox.shrink();
               }
-
               return const SizedBox.shrink();
-            },
-          ),
+            }
+
+            return const SizedBox.shrink();
+          },
         ),
       ),
     );
@@ -267,8 +219,7 @@ class _QuizBody extends StatelessWidget {
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.all(16),
-          sliver: SliverFillRemaining(
-            hasScrollBody: false,
+          sliver: SliverToBoxAdapter(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -337,7 +288,7 @@ class _QuizBody extends StatelessWidget {
                     questionType: q.questionType,
                   ),
                 ],
-                const Spacer(),
+                const SizedBox(height: 16),
                 AnimatedOpacity(
                   opacity: hasAnswered ? 1.0 : 0.0,
                   duration: const Duration(milliseconds: 250),

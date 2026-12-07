@@ -72,6 +72,7 @@ GoRouter buildRouter({required AnalyticsService analytics}) {
               return QuizResultPage(
                 score: score,
                 total: total,
+                showPremiumInvite: extra?['showPremiumInvite'] == true,
                 mode: mode,
                 reinforcedTopics: reinforcedTopics,
                 pendingTopics: pendingTopics,
