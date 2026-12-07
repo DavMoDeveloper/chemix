@@ -1,3 +1,7 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:chemix/features/progress/bloc/progress_state.dart';
+import 'package:chemix/features/quiz/data/review_preview_service.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:chemix/features/compounds/data/compounds_repository.dart';
 import 'package:chemix/features/elements/data/elements_repository.dart';
@@ -36,6 +40,10 @@ class _MockReviewService extends Mock implements ReviewService {}
 
 class _MockQuizPedagogyAnalytics extends Mock
     implements QuizPedagogyAnalytics {}
+
+class _MockAuth extends Mock implements FirebaseAuth {}
+
+class _MockFirestore extends Mock implements FirebaseFirestore {}
 
 void main() {
   late _MockElementsRepository elementsRepository;
@@ -124,6 +132,114 @@ void main() {
     );
   }
 
+  for (final mode in [
+    QuizMode.mixed,
+    QuizMode.elementsBasics,
+    QuizMode.elementCategories,
+    QuizMode.compounds
+  ]) {
+    test('completion refreshes real persisted progress for ${mode.name}',
+        () async {
+      final auth = _MockAuth();
+      final firestore = _MockFirestore();
+      final repository = ProgressRepository(auth: auth, firestore: firestore);
+      final reviews = ReviewService(auth: auth, firestore: firestore);
+      final progress = ProgressBloc(
+          repo: repository,
+          reviewPreviewService: ReviewPreviewService(
+              reviewService: reviews, progressRepository: repository));
+      final quiz = QuizBloc(
+          elementsRepo: elementsRepository,
+          compoundsRepo: compoundsRepository,
+          premiumBloc: premiumBloc,
+          progressBloc: progress,
+          progressRepo: repository,
+          reviewService: reviews,
+          curatedQuestionRepo: curatedRepository,
+          pedagogyAnalytics: pedagogyAnalytics);
+      when(() => curatedRepository.getForModule(any()))
+          .thenAnswer((_) async => []);
+      when(() => curatedRepository.getAll()).thenAnswer((_) async => []);
+      quiz.add(QuizStarted(mode: mode));
+      await quiz.stream.firstWhere((s) => s is QuizInProgress);
+      final count = (quiz.state as QuizInProgress).questions.length;
+      final loaded = progress.stream.firstWhere((s) => s is ProgressLoaded);
+      var expectedWrongCount = 0;
+      for (var i = 0; i < count; i++) {
+        final current = quiz.state as QuizInProgress;
+        if (i < 4 && current.current.options.length > 1) {
+          expectedWrongCount += current.current.masteryKeys.length;
+        }
+        quiz.add(AnswerSelected(i < 4
+            ? (current.current.correctIndex + 1) %
+                current.current.options.length
+            : current.current.correctIndex));
+        await quiz.stream
+            .firstWhere((s) => s is QuizInProgress && s.selected != null);
+        final advanced = quiz.stream.firstWhere((s) =>
+            s is QuizCompleted || (s is QuizInProgress && s.selected == null));
+        quiz.add(NextQuestion());
+        await advanced;
+      }
+      final state = await loaded as ProgressLoaded;
+      final mistakes = await reviews.getWrongMasteryKeys();
+      expect(mistakes, isNotEmpty);
+      expect(state.reviewPreview!.masteryKeys,
+          mistakes.union(state.data.dueMasteryKeys));
+      expect(state.data.quizzesCompleted, 1);
+      expect(state.data.streak, 1);
+      expect(state.data.masteryItems, isNotEmpty);
+      expect(state.data.topics, isNotEmpty);
+      expect(
+          state.data.masteryItems
+              .fold<int>(0, (total, item) => total + item.wrongCount),
+          expectedWrongCount);
+      await quiz.close();
+      await progress.close();
+    });
+  }
+
+  test('review publishes only remaining mistakes after consolidation',
+      () async {
+    final auth = _MockAuth();
+    final firestore = _MockFirestore();
+    final repository = ProgressRepository(auth: auth, firestore: firestore);
+    final reviews = ReviewService(auth: auth, firestore: firestore);
+    await reviews.addWrongQuestion(
+        _curatedCompoundQuestion.toQuestion(),
+        (_curatedCompoundQuestion.correctIndex + 1) %
+            _curatedCompoundQuestion.options.length);
+    final progress = ProgressBloc(
+        repo: repository,
+        reviewPreviewService: ReviewPreviewService(
+            reviewService: reviews, progressRepository: repository));
+    final quiz = QuizBloc(
+        elementsRepo: elementsRepository,
+        compoundsRepo: compoundsRepository,
+        premiumBloc: premiumBloc,
+        progressBloc: progress,
+        progressRepo: repository,
+        reviewService: reviews,
+        curatedQuestionRepo: curatedRepository,
+        pedagogyAnalytics: pedagogyAnalytics);
+    when(() => curatedRepository.getAll())
+        .thenAnswer((_) async => [_curatedCompoundQuestion]);
+    quiz.add(ReviewQuizStarted());
+    await quiz.stream.firstWhere((s) => s is QuizInProgress);
+    quiz.add(
+        AnswerSelected((quiz.state as QuizInProgress).current.correctIndex));
+    await quiz.stream
+        .firstWhere((s) => s is QuizInProgress && s.selected != null);
+    final loaded = progress.stream.firstWhere((s) => s is ProgressLoaded);
+    quiz.add(NextQuestion());
+    final state = await loaded as ProgressLoaded;
+    expect(await reviews.getWrongMasteryKeys(), isEmpty);
+    expect(state.reviewPreview!.pendingCount, 0);
+    expect(state.data.quizzesCompleted, 1);
+    expect(state.data.masteryItems.single.correctCount, 1);
+    await quiz.close();
+    await progress.close();
+  });
   blocTest<QuizBloc, QuizState>(
     'combina preguntas editoriales y generadas del módulo seleccionado',
     setUp: () {

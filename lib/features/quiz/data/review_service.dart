@@ -105,6 +105,7 @@ class ReviewService {
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
+  int _revision = 0;
 
   Future<Set<String>> getWrongIds() async {
     final mistakes = await getMistakes();
@@ -120,6 +121,7 @@ class ReviewService {
   }
 
   Future<List<ReviewMistake>> getMistakes() async {
+    final revision = _revision;
     final prefs = await SharedPreferences.getInstance();
     final current = {
       for (final mistake in _readLocalMistakes(prefs))
@@ -130,6 +132,7 @@ class ReviewService {
 
     try {
       final snapshot = await document.get().timeout(const Duration(seconds: 5));
+      if (revision != _revision) return _readLocalMistakes(prefs);
       final remote = snapshot.data()?['reviewMistakes'];
       if (remote is Iterable) {
         for (final item in remote.whereType<Map>()) {
@@ -150,6 +153,7 @@ class ReviewService {
   }
 
   Future<void> addWrongQuestion(Question question, int selectedIndex) async {
+    ++_revision;
     final prefs = await SharedPreferences.getInstance();
     final current = {
       for (final mistake in _readLocalMistakes(prefs))
@@ -172,6 +176,7 @@ class ReviewService {
   }
 
   Future<void> removeMany(Set<String> keysOrIds) async {
+    ++_revision;
     final prefs = await SharedPreferences.getInstance();
     final current = _readLocalMistakes(prefs)
         .where(
@@ -190,6 +195,7 @@ class ReviewService {
   }
 
   Future<void> clear() async {
+    ++_revision;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_legacyKey);
     await prefs.remove(_mistakesKey);

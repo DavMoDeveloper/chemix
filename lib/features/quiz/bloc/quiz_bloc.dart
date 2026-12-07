@@ -375,6 +375,10 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
   ) async {
     final s = state;
     if (s is! QuizInProgress) return;
+    if (_isReviewMode && _reviewSolvedKeys.isNotEmpty) {
+      await reviewService.removeMany(_reviewSolvedKeys);
+    }
+
     progressBloc.add(
       ProgressUpdatedAfterQuiz(
         score: s.correctCount,
@@ -383,10 +387,6 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
         answers: s.answers,
       ),
     );
-    if (_isReviewMode && _reviewSolvedKeys.isNotEmpty) {
-      await reviewService.removeMany(_reviewSolvedKeys);
-    }
-
     final duration = _sessionDuration;
     _sessionStartedAt = null;
     unawaited(

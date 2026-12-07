@@ -12,9 +12,9 @@ class ReviewPreviewService {
     required this.progressRepository,
   });
 
-  Future<ReviewPreview> load() async {
+  Future<ReviewPreview> load({ProgressData? progress}) async {
     final mistakes = await reviewService.getMistakes();
-    final progress = await progressRepository.load();
+    progress ??= await progressRepository.load();
     final keys = {
       ...mistakes.map((mistake) => mistake.masteryKey),
       ...progress.dueMasteryKeys,

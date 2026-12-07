@@ -3,17 +3,25 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../elements/data/elements_repository.dart';
-import '../../quiz/data/review_preview_service.dart';
-import '../../quiz/data/review_service.dart';
-import '../../quiz/domain/review_preview.dart';
 import '../bloc/progress_bloc.dart';
+import '../bloc/progress_event.dart';
 import '../bloc/progress_state.dart';
 import '../data/progress_repository.dart';
 import '../domain/element_progress.dart';
 import 'review_today_card.dart';
 
-class ProgressPage extends StatelessWidget {
+class ProgressPage extends StatefulWidget {
   const ProgressPage({super.key});
+  @override
+  State<ProgressPage> createState() => _ProgressPageState();
+}
+
+class _ProgressPageState extends State<ProgressPage> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<ProgressBloc>().add(ProgressStarted());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,28 +55,14 @@ class ProgressPage extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: () => context.go('/quiz/review'),
                   icon: const Icon(Icons.today_outlined),
-                  label: Text('${data.dueReviewCount}'),
+                  label: Text(
+                      '${state.reviewPreview?.pendingCount ?? data.dueReviewCount}'),
                 ),
               ],
             ),
             const SizedBox(height: 12),
-            FutureBuilder<ReviewPreview>(
-              future: ReviewPreviewService(
-                reviewService: context.read<ReviewService>(),
-                progressRepository: context.read<ProgressRepository>(),
-              ).load(),
-              builder: (context, snapshot) {
-                if (!snapshot.hasData) {
-                  return const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                  );
-                }
-                return ReviewTodayCard(preview: snapshot.data!);
-              },
-            ),
+            if (state.reviewPreview != null)
+              ReviewTodayCard(preview: state.reviewPreview!),
             const SizedBox(height: 12),
             _StatCard(
               title: 'Dominio de elementos',
@@ -139,7 +133,8 @@ class ProgressPage extends StatelessWidget {
                 Expanded(
                   child: _MiniStat(
                     title: 'Pendientes',
-                    value: '${data.dueReviewCount}',
+                    value:
+                        '${state.reviewPreview?.pendingCount ?? data.dueReviewCount}',
                     icon: Icons.schedule_outlined,
                     color: Colors.indigo,
                   ),

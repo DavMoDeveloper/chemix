@@ -181,6 +181,7 @@ class ProgressRepository {
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
+  int _revision = 0;
 
   Future<ProgressData> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -220,6 +221,7 @@ class ProgressRepository {
     List<String> correctElementIds = const [],
     List<QuizAnswerRecord> answers = const [],
   }) async {
+    ++_revision;
     final prefs = await SharedPreferences.getInstance();
 
     final quizzes = (prefs.getInt(_kQuizzes) ?? 0) + 1;
@@ -348,7 +350,9 @@ class ProgressRepository {
     if (document == null) return;
 
     try {
+      final revision = _revision;
       final snapshot = await document.get().timeout(const Duration(seconds: 5));
+      if (revision != _revision) return;
       final remote = snapshot.data();
       if (remote == null) {
         await _pushToCloud(prefs);
