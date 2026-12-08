@@ -5,6 +5,7 @@ import '../../compounds/data/compounds_repository.dart';
 import '../../elements/data/elements_repository.dart';
 import '../domain/question.dart';
 import 'distractor_generator.dart';
+import 'quick_quiz_content.dart';
 
 enum QuizMode {
   mixed,
@@ -33,7 +34,7 @@ extension QuizModeLabel on QuizMode {
   String get description {
     switch (this) {
       case QuizMode.mixed:
-        return 'Mezcla elementos y compuestos para practicar de forma variada.';
+        return 'Empieza con elementos conocidos y fórmulas de compuestos cotidianos.';
       case QuizMode.elementsBasics:
         return 'Practica nombres, símbolos y números atómicos.';
       case QuizMode.elementCategories:
@@ -60,6 +61,7 @@ class QuizGenerator {
     QuizMode mode = QuizMode.mixed,
     Set<String> allowedMasteryKeys = const {},
     String? targetElementId,
+    bool introductoryMixed = false,
     int? total = 10,
     Random? random,
   }) {
@@ -89,8 +91,21 @@ class QuizGenerator {
         }
         break;
       case QuizMode.mixed:
-        questions.addAll(_elementQuestions(elements, rnd));
-        questions.addAll(_compoundQuestions(compounds, rnd));
+        if (introductoryMixed) {
+          final introductoryElements = QuickQuizContent.elements(elements);
+          final introductoryCompounds = QuickQuizContent.compounds(compounds);
+          questions.addAll(_elementQuestions(
+            introductoryElements,
+            rnd,
+            basicOnly: true,
+          ));
+          questions.addAll(
+            _compoundQuestions(introductoryCompounds, rnd, formulasOnly: true),
+          );
+        } else {
+          questions.addAll(_elementQuestions(elements, rnd));
+          questions.addAll(_compoundQuestions(compounds, rnd));
+        }
         break;
     }
 
@@ -164,14 +179,26 @@ class QuizGenerator {
 
   static List<Question> _compoundQuestions(
     List<CompoundItem> compounds,
-    Random rnd,
-  ) {
+    Random rnd, {
+    bool formulasOnly = false,
+  }) {
     final picked = [...compounds]..shuffle(rnd);
     final questions = <Question>[];
 
     for (final compound in picked) {
-      questions.add(_formulaToCompound(compound, compounds, rnd));
-      questions.add(_compoundToFormula(compound, compounds, rnd));
+      questions.add(_formulaToCompound(
+        compound,
+        compounds,
+        rnd,
+        introductory: formulasOnly,
+      ));
+      questions.add(_compoundToFormula(
+        compound,
+        compounds,
+        rnd,
+        introductory: formulasOnly,
+      ));
+      if (formulasOnly) continue;
       questions.add(_compoundCategory(compound, compounds, rnd));
       if (compound.safety.description.trim().isNotEmpty) {
         questions.add(_compoundSafety(compound, compounds, rnd));
@@ -420,8 +447,9 @@ class QuizGenerator {
   static Question _formulaToCompound(
     CompoundItem compound,
     List<CompoundItem> all,
-    Random rnd,
-  ) {
+    Random rnd, {
+    bool introductory = false,
+  }) {
     final correct = compound.name;
     final displayFormula = ChemicalFormulaFormatter.format(compound.formula);
     final wrongs = DistractorGenerator.pickRelatedCompounds(
@@ -439,16 +467,18 @@ class QuizGenerator {
       prompt: '¿Qué compuesto tiene la fórmula $displayFormula?',
       options: options,
       correctIndex: options.indexOf(correct),
-      explanation:
-          '$displayFormula corresponde a ${compound.name}. ${compound.summary}',
+      explanation: introductory
+          ? '$displayFormula corresponde a ${compound.name}.'
+          : '$displayFormula corresponde a ${compound.name}. ${compound.summary}',
     );
   }
 
   static Question _compoundToFormula(
     CompoundItem compound,
     List<CompoundItem> all,
-    Random rnd,
-  ) {
+    Random rnd, {
+    bool introductory = false,
+  }) {
     final correct = ChemicalFormulaFormatter.format(compound.formula);
     final wrongs = DistractorGenerator.pickRelatedCompounds(
       compound,
@@ -465,8 +495,9 @@ class QuizGenerator {
       prompt: '¿Cuál es la fórmula de ${compound.name}?',
       options: options,
       correctIndex: options.indexOf(correct),
-      explanation:
-          'La fórmula de ${compound.name} es $correct. Su masa molar es ${compound.formattedMolarMass}.',
+      explanation: introductory
+          ? 'La fórmula de ${compound.name} es $correct.'
+          : 'La fórmula de ${compound.name} es $correct. Su masa molar es ${compound.formattedMolarMass}.',
     );
   }
 

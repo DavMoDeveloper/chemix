@@ -20,6 +20,7 @@ import '../data/quiz_pedagogy_analytics.dart';
 import '../domain/question.dart';
 import '../domain/quiz_selection_service.dart';
 import '../domain/quiz_session_summary.dart';
+import '../domain/quick_quiz_content.dart';
 
 class QuizBloc extends Bloc<QuizEvent, QuizState> {
   static const int premiumNudgeThreshold = 3;
@@ -232,28 +233,55 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
       }
     }
 
-    final elements = await elementsRepo.getAll();
-    final compounds = await compoundsRepo.getAll();
+    final isQuickQuiz = event.mode == QuizMode.mixed &&
+        (event.targetElementId == null ||
+            event.targetElementId!.trim().isEmpty);
+    final allElements = await elementsRepo.getAll();
+    final allCompounds = await compoundsRepo.getAll();
+    final elements =
+        isQuickQuiz ? QuickQuizContent.elements(allElements) : allElements;
+    final compounds =
+        isQuickQuiz ? QuickQuizContent.compounds(allCompounds) : allCompounds;
     final generatedQuestions = QuizGenerator.generate(
-      elements: elements,
-      compounds: compounds,
+      elements: allElements,
+      compounds: allCompounds,
       mode: event.mode,
       targetElementId: event.targetElementId,
+      introductoryMixed: isQuickQuiz,
       total: null,
     );
 
-    final curatedQuestions = await _loadCuratedQuestions(
+    final loadedCuratedQuestions = await _loadCuratedQuestions(
       event.mode,
       targetElementId: event.targetElementId,
     );
+    final curatedQuestions = isQuickQuiz
+        ? loadedCuratedQuestions
+            .where((question) => QuickQuizContent.accepts(
+                  question,
+                  elements: elements,
+                  compounds: compounds,
+                ))
+            .toList()
+        : loadedCuratedQuestions;
+    final eligibleGeneratedQuestions = isQuickQuiz
+        ? generatedQuestions
+            .where((question) => QuickQuizContent.accepts(
+                  question,
+                  elements: elements,
+                  compounds: compounds,
+                ))
+            .toList()
+        : generatedQuestions;
     final priorityMasteryKeys = await _loadPriorityMasteryKeys();
 
     final questions = QuizSelectionService.select(
-      generatedQuestions: generatedQuestions,
+      generatedQuestions: eligibleGeneratedQuestions,
       curatedQuestions: curatedQuestions,
       total: 10,
       maxCurated: 3,
       priorityMasteryKeys: priorityMasteryKeys,
+      basicOnly: isQuickQuiz,
     );
 
     if (questions.isEmpty) {

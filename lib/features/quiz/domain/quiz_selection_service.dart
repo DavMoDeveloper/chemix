@@ -12,6 +12,7 @@ class QuizSelectionService {
     int maxCurated = 3,
     Set<String> priorityMasteryKeys = const {},
     int? maxPrioritized,
+    bool basicOnly = false,
     Random? random,
   }) {
     if (total <= 0) {
@@ -39,7 +40,9 @@ class QuizSelectionService {
       'advanced': 0,
     };
 
-    final targets = _difficultyTargets(total);
+    final targets = basicOnly
+        ? {'basic': total, 'intermediate': 0, 'advanced': 0}
+        : _difficultyTargets(total);
     final curatedLimit = maxCurated.clamp(0, total).toInt();
     final priorityLimit =
         (maxPrioritized ?? total ~/ 2).clamp(0, total).toInt();
@@ -59,6 +62,8 @@ class QuizSelectionService {
       final normalizedPrompt = _normalizePrompt(question.prompt);
       final difficulty = question.resolvedDifficulty;
       final isPrioritized = _isPrioritized(question, priorityMasteryKeys);
+
+      if (basicOnly && difficulty != 'basic') return false;
 
       if (selectedIds.contains(question.stableId) ||
           selectedPrompts.contains(normalizedPrompt)) {

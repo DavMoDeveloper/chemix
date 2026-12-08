@@ -981,6 +981,89 @@ void main() {
       ).called(1);
     },
   );
+
+  test('Quiz rápido descarta usos de neptunio pendientes y termina corto',
+      () async {
+    when(() => elementsRepository.getAll())
+        .thenAnswer((_) async => _quickQuizElements);
+    when(() => compoundsRepository.getAll()).thenAnswer((_) async => []);
+    when(() => curatedRepository.getAll()).thenAnswer((_) async => [
+          _curatedNeptuniumUseQuestion,
+          _curatedIntroHydrogenQuestion,
+        ]);
+    when(() => reviewService.getWrongMasteryKeys())
+        .thenAnswer((_) async => {'element:Np:element_use'});
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+
+    bloc.add(QuizStarted(mode: QuizMode.mixed));
+    final state = await bloc.stream.firstWhere(
+      (state) => state is QuizInProgress,
+    ) as QuizInProgress;
+
+    expect(state.questions, hasLength(9));
+    expect(
+        state.questions
+            .any((question) => question.questionId == 'curated-intro-hydrogen'),
+        isTrue);
+    expect(state.questions.any((question) => question.source == 'generated'),
+        isTrue);
+    expect(
+        state.questions.every((question) => question.itemId != 'Np'), isTrue);
+    expect(
+        state.questions
+            .every((question) => question.resolvedDifficulty == 'basic'),
+        isTrue);
+  });
+
+  test('el uso pendiente de neptunio sigue disponible en Repaso de hoy',
+      () async {
+    when(() => elementsRepository.getAll())
+        .thenAnswer((_) async => _quickQuizElements);
+    when(() => compoundsRepository.getAll()).thenAnswer((_) async => []);
+    when(() => curatedRepository.getAll())
+        .thenAnswer((_) async => [_curatedNeptuniumUseQuestion]);
+    when(() => reviewService.getWrongMasteryKeys())
+        .thenAnswer((_) async => {'element:Np:element_use'});
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+
+    bloc.add(ReviewQuizStarted());
+    final state = await bloc.stream.firstWhere(
+      (state) => state is QuizInProgress,
+    ) as QuizInProgress;
+
+    expect(
+        state.questions.any((question) =>
+            question.itemId == 'Np' && question.questionType == 'element_use'),
+        isTrue);
+    expect(
+        state.questions
+            .any((question) => question.questionId == 'curated-neptunium-use'),
+        isTrue);
+  });
+
+  test('la práctica desde una ficha mixed conserva neptunio', () async {
+    when(() => elementsRepository.getAll())
+        .thenAnswer((_) async => _quickQuizElements);
+    when(() => compoundsRepository.getAll()).thenAnswer((_) async => []);
+    when(() => curatedRepository.getAll()).thenAnswer((_) async => []);
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+
+    bloc.add(QuizStarted(mode: QuizMode.mixed, targetElementId: 'Np'));
+    final state = await bloc.stream.firstWhere(
+      (state) => state is QuizInProgress,
+    ) as QuizInProgress;
+
+    expect(state.questions, isNotEmpty);
+    expect(
+        state.questions.every((question) => question.itemId == 'Np'), isTrue);
+    expect(
+        state.questions
+            .any((question) => question.questionType == 'element_use'),
+        isTrue);
+  });
 }
 
 final _curatedCompoundQuestion = CuratedQuestion.fromJson({
@@ -995,6 +1078,42 @@ final _curatedCompoundQuestion = CuratedQuestion.fromJson({
   'correctIndex': 1,
   'explanation': 'El agua está formada por dos hidrógenos y un oxígeno.',
   'tags': ['compuestos'],
+  'enabled': true,
+});
+
+final _curatedNeptuniumUseQuestion = CuratedQuestion.fromJson({
+  'id': 'curated-neptunium-use',
+  'module': 'elementsBasics',
+  'difficulty': 'intermediate',
+  'itemType': 'element',
+  'itemIds': ['Np'],
+  'questionType': 'curated_element_use',
+  'prompt': '¿Qué uso tiene el neptunio?',
+  'options': [
+    'Detectores de neutrones',
+    'Vidrio',
+    'Globos',
+    'Cables eléctricos',
+  ],
+  'correctIndex': 0,
+  'explanation': 'Se usa en detectores de neutrones.',
+  'learningObjectives': ['element:Np:element_use'],
+  'tags': ['usos'],
+  'enabled': true,
+});
+
+final _curatedIntroHydrogenQuestion = CuratedQuestion.fromJson({
+  'id': 'curated-intro-hydrogen',
+  'module': 'elementsBasics',
+  'difficulty': 'basic',
+  'itemType': 'element',
+  'itemIds': ['H'],
+  'questionType': 'curated_atomic_number',
+  'prompt': 'Identifica el elemento con número atómico 1.',
+  'options': ['Hidrógeno', 'Helio'],
+  'correctIndex': 0,
+  'explanation': 'Hidrógeno tiene número atómico 1.',
+  'tags': ['número atómico'],
   'enabled': true,
 });
 
@@ -1027,6 +1146,34 @@ const _elements = <ElementItem>[
     funFact: '',
     x: 1,
     y: 1,
+  ),
+];
+
+const _quickQuizElements = <ElementItem>[
+  ..._elements,
+  ElementItem(
+    id: 'He',
+    name: 'Helio',
+    symbol: 'He',
+    atomicNumber: 2,
+    category: 'Gas noble',
+    summary: '',
+    uses: [],
+    funFact: '',
+    x: 18,
+    y: 1,
+  ),
+  ElementItem(
+    id: 'Np',
+    name: 'Neptunio',
+    symbol: 'Np',
+    atomicNumber: 93,
+    category: 'Actínido',
+    summary: '',
+    uses: ['Detectores de neutrones'],
+    funFact: '',
+    x: 7,
+    y: 9,
   ),
 ];
 
